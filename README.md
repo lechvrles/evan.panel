@@ -1,6 +1,6 @@
 **Evan CRM Panel project**
 
--*hosted by vercel*
--*designed by Arshamhf*
+*hosted by vercel*
+*designed by Arshamhf*
 
 
