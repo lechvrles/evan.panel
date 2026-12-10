@@ -2,6 +2,7 @@ import React from "react";
 import { useAuth } from "@/lib/AuthContext";
 import HomeCustomerList from "@/components/crm/HomeCustomerList";
 import MyTasks from "@/components/crm/MyTasks";
+import PersonalEmailPrompt from "@/components/crm/PersonalEmailPrompt";
 
 export default function Home() {
   const { employee } = useAuth();
@@ -9,6 +10,7 @@ export default function Home() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
+      <PersonalEmailPrompt />
       <div>
         <h1 className="font-heading text-2xl sm:text-3xl font-semibold tracking-tight">
           {name} عزیز

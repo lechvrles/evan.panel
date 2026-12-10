@@ -11,6 +11,7 @@ import {
   User as UserIcon,
   Lock,
   Save,
+  Mail,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
@@ -21,6 +22,7 @@ export default function Profile() {
 
   const [fullName, setFullName] = useState(employee?.full_name || "");
   const [avatarUrl, setAvatarUrl] = useState(employee?.avatar_url || "");
+  const [personalEmail, setPersonalEmail] = useState(employee?.personal_email || "");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -56,11 +58,16 @@ export default function Profile() {
       setError("رمز عبورها یکسان نیستند");
       return;
     }
+    const emailTrim = personalEmail.trim();
+    if (emailTrim && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(emailTrim)) {
+      setError("فرمت ایمیل شخصی صحیح نیست");
+      return;
+    }
     setSaving(true);
     try {
       const { error: updateError } = await supabase
         .from("employees")
-        .update({ full_name: fullName, avatar_url: avatarUrl })
+        .update({ full_name: fullName, avatar_url: avatarUrl, personal_email: emailTrim || null  })
         .eq("id", employee.id);
       if (updateError) throw updateError;
 
@@ -157,6 +164,24 @@ export default function Profile() {
                 required
               />
             </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>ایمیل شخصی</Label>
+            <div className="relative">
+              <Mail className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="email"
+                dir="ltr"
+                value={personalEmail}
+                onChange={(e) => setPersonalEmail(e.target.value)}
+                className="h-11 pr-10 text-left"
+                placeholder="name@example.com"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              یادآوری وظایف به این ایمیل ارسال می‌شود.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
