@@ -10,6 +10,18 @@ import callRecording from "./api/call-recording.js";
 import telefonchyWebhook from "./api/telefonchy-webhook.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Read the env file when the host does not hand the variables to us itself.
+// A value already in process.env always wins, so host/cPanel variables take
+// precedence. .env.local is loaded first so it wins over .env (Vite's order).
+for (const envFile of [".env.local", ".env"]) {
+  try {
+    process.loadEnvFile(path.join(__dirname, envFile));
+  } catch {
+    // file not present — nothing to load
+  }
+}
+
 const app = express();
 app.use(express.json());
 
