@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,13 +15,31 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Read the env file when the host does not hand the variables to us itself.
 // A value already in process.env always wins, so host/cPanel variables take
 // precedence. .env.local is loaded first so it wins over .env (Vite's order).
-for (const envFile of [".env.local", ".env"]) {
-  try {
-    process.loadEnvFile(path.join(__dirname, envFile));
-  } catch {
-    // file not present — nothing to load
+// Both the app folder and the working folder are tried, in case the host
+// starts the process somewhere other than where the file lives.
+const envFiles = [".env.local", ".env"];
+const envDirs = [...new Set([__dirname, process.cwd()])];
+const envLoaded = [];
+for (const dir of envDirs) {
+  for (const name of envFiles) {
+    const file = path.join(dir, name);
+    if (!fs.existsSync(file)) continue;
+    try {
+      process.loadEnvFile(file);
+      envLoaded.push(file);
+    } catch (err) {
+      console.error(`[env] could not read ${file}: ${err.message}`);
+    }
   }
 }
+
+// Names only, never the values: this line is what tells us which source worked.
+console.log(`[env] files read: ${envLoaded.length ? envLoaded.join(" | ") : "NONE"}`);
+console.log(
+  `[env] ${["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL", "VITE_SUPABASE_URL"]
+    .map((key) => `${key}=${process.env[key] ? "set" : "MISSING"}`)
+    .join("  ")}`
+);
 
 const app = express();
 app.use(express.json());

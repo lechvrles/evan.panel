@@ -3,7 +3,10 @@ export function getAdminClient() {
   const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) {
-    throw new Error("SUPABASE_SERVICE_ROLE_KEY یا VITE_SUPABASE_URL تنظیم نشده است");
+    const missing = [];
+    if (!url) missing.push("SUPABASE_URL یا VITE_SUPABASE_URL");
+    if (!serviceKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+    throw new Error(`متغیر محیطی تنظیم نشده است: ${missing.join("، ")}`);
   }
   return createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
