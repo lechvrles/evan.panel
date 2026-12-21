@@ -23,6 +23,9 @@ export async function requireAdmin(req, admin) {
   }
 
   const { data: userData, error: userError } = await admin.auth.getUser(token);
+  console.error(
+    `[auth] getUser failed: status=${userError?.status ?? "-"} name=${userError?.name ?? "-"} message=${userError?.message ?? "no user"}`
+  );
   if (userError || !userData?.user) {
     const err = new Error("نشست نامعتبر است");
     err.status = 401;
@@ -59,6 +62,9 @@ export async function requireEmployee(req, admin) {
   }
 
   const { data: userData, error: userError } = await admin.auth.getUser(token);
+  console.error(
+    `[auth] getUser failed: status=${userError?.status ?? "-"} name=${userError?.name ?? "-"} message=${userError?.message ?? "no user"}`
+  );
   if (userError || !userData?.user) {
     const err = new Error("نشست نامعتبر است");
     err.status = 401;
