@@ -52,6 +52,18 @@ app.get("/api/call-recording", callRecording);
 app.all("/api/telefonchy-webhook", telefonchyWebhook);
 
 const dist = path.join(__dirname, "dist");
+// موقت: بعد از تست حتماً پاک شود
+app.get("/api/_debug-env", (req, res) => {
+  const k = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  const u = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "";
+  res.json({
+    keyLen: k.length,
+    keyTrimmedLen: k.trim().length,
+    keyStart: k.slice(0, 3),
+    hasQuote: /["']/.test(k),
+    url: u,
+  });
+});
 app.use(express.static(dist));
 app.get("/{*splat}", (req, res) => res.sendFile(path.join(dist, "index.html")));
 
