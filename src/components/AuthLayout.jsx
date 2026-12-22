@@ -7,7 +7,7 @@ export default function AuthLayout({ imageSrc, logoSrc, title, subtitle, footer,
   return (
     <div
       dir="rtl"
-      className="flex min-h-screen w-full items-center justify-center bg-[#e4e4e4] px-4 py-6 font-body sm:px-6 sm:py-10"
+      className="flex min-h-screen w-full items-center justify-center bg-transparent px-4 py-6 font-body sm:px-6 sm:py-10"
     >
       <div className="w-full max-w-[960px] rounded-[2rem] bg-white p-2.5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.25)] sm:rounded-[2.5rem] sm:p-4 lg:p-6">
         <div className="flex flex-col lg:h-[540px] lg:flex-row lg:gap-2">

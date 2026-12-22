@@ -4,7 +4,6 @@ import {
   Home as HomeIcon,
   Users,
   PanelRight,
-  ChevronUp,
   Settings,
   LogOut,
   User as UserIcon,
@@ -12,7 +11,6 @@ import {
   UserPlus,
   LayoutGrid,
   ChevronDown,
-  ChevronLeft,
   ShieldCheck,
   PhoneCall,
 } from "lucide-react";
@@ -38,7 +36,7 @@ const baseNavStructure = [
   },
   {
     type: "section",
-    label: "مشتری‌ها",
+    label:  "پرونده مشتریان",
     icon: Users,
     items: [
       { to: "/customers", label: "لیست مشتریان", icon: ListIcon, end: true },
@@ -106,10 +104,10 @@ export default function DashboardSidebar({ open, onClose }) {
 
   const linkClass = (isActive) =>
     cn(
-      "flex items-center gap-3 h-11 rounded-2xl text-sm font-medium transition-colors",
+      "flex items-center gap-3 h-11 rounded-2xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68]",
       isActive
-        ? "bg-primary text-primary-foreground shadow-sm"
-        : "text-foreground/70 hover:bg-accent hover:text-foreground"
+        ? "bg-white/85 text-[#201F1E] font-semibold shadow-[0_12px_26px_-20px_rgba(32,31,30,0.65)]"
+        : "text-[#201F1E]/65 hover:bg-white/45 hover:text-[#201F1E]"
     );
 
   return (
@@ -122,13 +120,13 @@ export default function DashboardSidebar({ open, onClose }) {
         open ? "md:w-64" : "md:w-0"
       )}
     >
-      <div className="w-72 md:w-64 h-full flex flex-col bg-card border-l border-border">
+      <div className="w-72 md:w-64 h-full flex flex-col bg-[#f1ede7]/95 backdrop-blur-2xl md:bg-transparent md:backdrop-blur-none">
         {/* هدر داشبورد (۵۲px) — لوگو + دکمه بستن */}
-        <div className="flex items-center justify-between px-4 h-[52px] border-b border-border shrink-0">
+        <div className="flex items-center justify-between px-4 h-[52px] shrink-0">
           <img src={LOGO} alt="EVAN" className="h-[35px] w-auto" />
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-accent grid place-items-center text-muted-foreground transition-colors"
+            className="w-8 h-8 rounded-full hover:bg-white/60 grid place-items-center text-[#201F1E]/55 hover:text-[#201F1E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68]"
             aria-label="بستن داشبورد"
           >
             <PanelRight className="w-[18px] h-[18px]" />
@@ -158,17 +156,17 @@ export default function DashboardSidebar({ open, onClose }) {
                 <button
                   type="button"
                   onClick={() => toggleSection(idx)}
-                  className="flex items-center gap-3 w-full px-3.5 h-11 rounded-2xl text-sm font-semibold text-foreground/70 hover:bg-accent transition-colors"
+                  aria-expanded={isOpen}
+                  className={cn(
+                    "flex items-center gap-3 w-full px-3.5 h-11 rounded-2xl text-sm font-semibold transition-colors hover:bg-white/45 hover:text-[#201F1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68]",
+                    isOpen ? "text-[#201F1E]" : "text-[#201F1E]/60"
+                  )}
                 >
                   <SectionIcon className="w-[18px] h-[18px]" />
                   <span className="flex-1 text-right">{entry.label}</span>
-                  {isOpen ? (
-                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronLeft className="w-4 h-4 text-muted-foreground" />
-                  )}
                 </button>
                 <div
+                  aria-hidden={!isOpen}
                   className={cn(
                     "overflow-hidden transition-all",
                     isOpen ? "max-h-96 mt-1 space-y-0.5" : "max-h-0"
@@ -179,6 +177,7 @@ export default function DashboardSidebar({ open, onClose }) {
                       key={item.to}
                       to={item.to}
                       end={item.end}
+                      tabIndex={isOpen ? undefined : -1}
                       className={({ isActive }) =>
                         cn(linkClass(isActive), "pr-9 pl-3.5")
                       }
@@ -195,11 +194,14 @@ export default function DashboardSidebar({ open, onClose }) {
         <div className="flex-1" />
 
         {/* کارت پروفایل کارمند — چسبیده به پایین داشبورد */}
-        <div className="border-t border-border p-2.5">
+        <div className="p-3 pb-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-accent transition-colors text-right">
-                <div className="w-10 h-10 rounded-lg overflow-hidden bg-primary grid place-items-center text-primary-foreground shrink-0">
+              <button
+                type="button"
+                className="w-full flex items-center gap-3 p-3 rounded-2xl border border-white/80 bg-[#f8f5f1]/90 backdrop-blur-md shadow-[0_18px_36px_-26px_rgba(32,31,30,0.6)] hover:bg-white transition-all text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68]"
+              >
+                <div className="w-10 h-10 rounded-full overflow-hidden bg-[#FFCF68]/75 ring-2 ring-white grid place-items-center text-[#201F1E] shrink-0">
                   {current?.avatar_url ? (
                     <Image
                       src={current.avatar_url}
@@ -208,28 +210,35 @@ export default function DashboardSidebar({ open, onClose }) {
                       className="w-full h-full"
                     />
                   ) : (
-                    <UserIcon className="w-5 h-5" />
+                    <UserIcon className="w-[18px] h-[18px]" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold truncate">
+                  <p className="text-[13px] font-semibold text-[#201F1E] truncate">
                     {current?.full_name || "کارمند"}
                   </p>
-                  <p className="text-xs text-muted-foreground truncate">
+                  <p className="text-[11px] text-[#201F1E]/50 truncate">
                     {current?.position || (current?.role ? roleLabel(current.role) : current?.username)}
                   </p>
                 </div>
-                <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" />
+                <ChevronDown className="w-4 h-4 text-[#201F1E]/40 shrink-0" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-52">
-              <DropdownMenuItem onClick={() => navigate("/profile")}>
+            <DropdownMenuContent
+              side="top"
+              align="start"
+              className="w-56 rounded-2xl border-white/70 bg-[#f8f5f1]/95 backdrop-blur-xl shadow-[0_22px_45px_-25px_rgba(32,31,30,0.55)]"
+            >
+              <DropdownMenuItem
+                onClick={() => navigate("/profile")}
+                className="rounded-xl focus:bg-[#FFCF68]/30 focus:text-[#201F1E]"
+              >
                 <Settings className="w-4 h-4" />
                 تنظیمات
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={handleLogout}
-                className="text-destructive focus:text-destructive focus:bg-destructive/10"
+                className="rounded-xl text-destructive focus:text-destructive focus:bg-destructive/10"
               >
                 <LogOut className="w-4 h-4" />
                 خروج

@@ -4,25 +4,26 @@
 
 @layer base {
   :root {
-    --background: 38 23% 94%;
-    --foreground: 0 0% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
-    --primary: 0 0% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 38 23% 90%;
-    --secondary-foreground: 0 0% 10%;
-    --muted: 38 16% 88%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 38 30% 85%;
-    --accent-foreground: 0 0% 10%;
-    --destructive: 0 84% 60%;
+    /* پالت گرم و کلاسیک: #B5A18B / #FFCF68 / #E4E0E0 / #201F1E */
+    --background: 36 18% 92%;
+    --foreground: 30 3% 12%;
+    --card: 36 24% 96%;
+    --card-foreground: 30 3% 12%;
+    --popover: 36 24% 97%;
+    --popover-foreground: 30 3% 12%;
+    --primary: 30 3% 12%;
+    --primary-foreground: 36 24% 96%;
+    --secondary: 34 18% 90%;
+    --secondary-foreground: 30 3% 12%;
+    --muted: 34 12% 88%;
+    --muted-foreground: 30 6% 38%;
+    --accent: 38 34% 88%;
+    --accent-foreground: 30 3% 12%;
+    --destructive: 0 70% 52%;
     --destructive-foreground: 0 0% 98%;
-    --border: 30 15% 86%;
-    --input: 30 15% 86%;
-    --ring: 0 0% 10%;
+    --border: 33 17% 84%;
+    --input: 33 17% 84%;
+    --ring: 30 3% 12%;
     --radius: 1.25rem;
     --font-heading: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
     --font-body: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
@@ -44,8 +45,21 @@
     @apply border-border outline-ring/50;
   }
 
+  html {
+    background-color: #e4e0e0;
+  }
+
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply text-foreground font-body antialiased;
+    min-height: 100vh;
+    background-color: #e4e0e0;
+    background-image:
+      radial-gradient(1100px 620px at 88% -4%, rgba(255, 207, 104, 0.34), transparent 62%),
+      radial-gradient(900px 680px at 0% 100%, rgba(181, 161, 139, 0.42), transparent 64%),
+      linear-gradient(135deg, #f4f1ed 0%, #e4e0e0 42%, #d8ccbd 78%, #b5a18b 100%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-size: cover;
   }
 
   /* حذف پس‌زمینه زرد/آبی مرورگر هنگام پر شدن خودکار فیلدهای خط‌دار ورود */

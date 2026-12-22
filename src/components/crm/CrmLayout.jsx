@@ -15,13 +15,13 @@ export default function CrmLayout() {
   }, [dashboardOpen]);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen">
       {/* بک‌دراپ: فقط موبایل، پشت سایدبار و روی محتوای اصلی، با فید+بلور */}
       <div
         onClick={() => setDashboardOpen(false)}
         aria-hidden="true"
         className={cn(
-          "fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300 md:hidden",
+          "fixed inset-0 z-40 bg-[#201F1E]/35 backdrop-blur-sm transition-opacity duration-300 md:hidden",
           dashboardOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         )}
       />
