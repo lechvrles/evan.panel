@@ -12,7 +12,7 @@ export default function AuthLayout({ imageSrc, logoSrc, title, subtitle, footer,
       <div className="w-full max-w-[960px] rounded-[2rem] bg-white p-2.5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.25)] sm:rounded-[2.5rem] sm:p-4 lg:p-6">
         <div className="flex flex-col lg:h-[540px] lg:flex-row lg:gap-2">
           {/* فرم — در دسکتاپ سمت راست کارت؛ سه فضای خالی هم‌اندازه بالا، بین لوگو و متن و پایین */}
-          <div className="-my-2.5 flex min-h-[480px] flex-1 flex-col items-center px-4 sm:-my-4 sm:min-h-[500px] sm:px-8 lg:-my-6 lg:h-[588px] lg:min-h-0 lg:px-10">
+          <div className="-my-2.5 flex min-h-[512px] flex-1 flex-col items-center px-4 sm:-my-4 sm:min-h-[528px] sm:px-8 lg:-my-6 lg:h-[588px] lg:min-h-0 lg:px-10">
             <div className="flex w-full max-w-[340px] flex-1 flex-col items-center">
               <div className="min-h-[8px] flex-1" aria-hidden="true" />
 
@@ -20,14 +20,14 @@ export default function AuthLayout({ imageSrc, logoSrc, title, subtitle, footer,
                 <img
                   src={logoSrc}
                   alt="لوگو"
-                  className="h-10 w-auto max-w-[180px] shrink-0 object-contain"
+                  className="h-12 w-auto max-w-[210px] shrink-0 object-contain sm:h-14"
                 />
               )}
 
               {hasLogo && <div className="min-h-[8px] flex-1" aria-hidden="true" />}
 
               <div className="w-full shrink-0">
-                <div className="mb-8 text-center">
+                <div className="mb-10 text-center">
                   <h1 className="text-[2rem] font-extrabold leading-tight tracking-tight text-[#1c1d21] sm:text-[2.25rem]">
                     {title}
                   </h1>

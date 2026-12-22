@@ -13,7 +13,7 @@ const toInternalEmail = (username) =>
   `${username.trim().toLowerCase()}@${INTERNAL_EMAIL_DOMAIN}`;
 
 const inputClass =
-  "login-input w-full rounded-none border-0 border-b border-[#d4d4d4] bg-transparent px-0 pb-2.5 pt-0.5 text-[15px] font-semibold text-[#1c1d21] transition-colors duration-200 placeholder:font-normal placeholder:text-[#b8b8b8] focus:border-[#1c1d21] focus:outline-none focus:ring-0";
+  "login-input w-full rounded-none border-0 border-b border-[#d4d4d4] bg-transparent px-0 pb-3 pt-0.5 text-[15px] font-semibold text-[#1c1d21] transition-colors duration-200 placeholder:font-normal placeholder:text-[#b8b8b8] focus:border-[#1c1d21] focus:outline-none focus:ring-0";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -69,7 +69,7 @@ export default function Login() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-9">
         <div>
           <label
             htmlFor="username"
@@ -136,7 +136,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#1c1d21] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2d2e33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1d21] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-4 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#1c1d21] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2d2e33] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1c1d21] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {loading ? (
             <>
