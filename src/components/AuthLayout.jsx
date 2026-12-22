@@ -1,22 +1,68 @@
 import React from "react";
 
-export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
+export default function AuthLayout({ imageSrc, logoSrc, title, subtitle, footer, children }) {
+  const hasImage = Boolean(imageSrc && imageSrc.trim());
+  const hasLogo = Boolean(logoSrc && logoSrc.trim());
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary mb-4">
-            <Icon className="w-7 h-7 text-primary-foreground" aria-hidden="true" />
+    <div
+      dir="rtl"
+      className="flex min-h-screen w-full items-center justify-center bg-[#e4e4e4] px-4 py-6 font-body sm:px-6 sm:py-10"
+    >
+      <div className="w-full max-w-[960px] rounded-[2rem] bg-white p-2.5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.25)] sm:rounded-[2.5rem] sm:p-4 lg:p-6">
+        <div className="flex flex-col lg:h-[540px] lg:flex-row lg:gap-2">
+          {/* فرم — در دسکتاپ سمت راست کارت؛ سه فضای خالی هم‌اندازه بالا، بین لوگو و متن و پایین */}
+          <div className="-my-2.5 flex min-h-[480px] flex-1 flex-col items-center px-4 sm:-my-4 sm:min-h-[500px] sm:px-8 lg:-my-6 lg:h-[588px] lg:min-h-0 lg:px-10">
+            <div className="flex w-full max-w-[340px] flex-1 flex-col items-center">
+              <div className="min-h-[8px] flex-1" aria-hidden="true" />
+
+              {hasLogo && (
+                <img
+                  src={logoSrc}
+                  alt="لوگو"
+                  className="h-10 w-auto max-w-[180px] shrink-0 object-contain"
+                />
+              )}
+
+              {hasLogo && <div className="min-h-[8px] flex-1" aria-hidden="true" />}
+
+              <div className="w-full shrink-0">
+                <div className="mb-8 text-center">
+                  <h1 className="text-[2rem] font-extrabold leading-tight tracking-tight text-[#1c1d21] sm:text-[2.25rem]">
+                    {title}
+                  </h1>
+                  {subtitle && (
+                    <p className="mt-2.5 text-[13px] leading-6 text-[#8a8a8a]">{subtitle}</p>
+                  )}
+                </div>
+
+                {children}
+
+                {footer && (
+                  <p className="mt-7 text-center text-xs text-[#8a8a8a]">{footer}</p>
+                )}
+              </div>
+
+              <div className="min-h-[8px] flex-1" aria-hidden="true" />
+            </div>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">{title}</h1>
-          {subtitle && <p className="text-muted-foreground mt-2">{subtitle}</p>}
+
+          {/* تصویر — قاب ثابت در دسکتاپ؛ در موبایل پنهان است */}
+          <div className="hidden lg:block lg:h-full lg:w-[48%] lg:shrink-0">
+            <div
+              className="relative h-full w-full overflow-hidden rounded-[1.9rem] bg-[#f1f1f1]"
+              aria-hidden={!hasImage}
+            >
+              {hasImage && (
+                <img
+                  src={imageSrc}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover object-center"
+                />
+              )}
+            </div>
+          </div>
         </div>
-        <div className="bg-card rounded-2xl shadow-sm border border-border p-8">
-          {children}
-        </div>
-        {footer && (
-          <p className="text-center text-sm text-muted-foreground mt-6">{footer}</p>
-        )}
       </div>
     </div>
   );

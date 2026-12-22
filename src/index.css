@@ -47,6 +47,16 @@
   body {
     @apply bg-background text-foreground font-body antialiased;
   }
+
+  /* حذف پس‌زمینه زرد/آبی مرورگر هنگام پر شدن خودکار فیلدهای خط‌دار ورود */
+  .login-input:-webkit-autofill,
+  .login-input:-webkit-autofill:hover,
+  .login-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #1c1d21;
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    caret-color: #1c1d21;
+    transition: background-color 9999s ease-in-out 0s;
+  }
 }
 
 @layer utilities {
