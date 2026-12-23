@@ -22,6 +22,9 @@ function getTransporter() {
       port,
       secure: port === 465, // 465 = SSL، 587 = STARTTLS
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      connectionTimeout: 20_000,
+      greetingTimeout: 20_000,
+      socketTimeout: 30_000,
     });
   }
   return transporter;
@@ -67,14 +70,19 @@ function buildMail(task, kind) {
   };
 }
 
-async function process(admin, tasks, kind, flagColumn) {
+// اسم این تابع نباید process باشد؛ وگرنه در کل فایل process.env از کار می‌افتد.
+async function sendDueReminders(admin, tasks, kind, flagColumn) {
   let sent = 0;
   for (const task of tasks) {
     const to = task.assignee?.personal_email;
     if (!to) continue; // ایمیل ثبت نشده؛ دفعه‌ی بعد دوباره بررسی می‌شود
     try {
       await sendMail({ to, ...buildMail(task, kind) });
-      await admin.from("tasks").update({ [flagColumn]: new Date().toISOString() }).eq("id", task.id);
+      const { error } = await admin
+        .from("tasks")
+        .update({ [flagColumn]: new Date().toISOString() })
+        .eq("id", task.id);
+      if (error) throw new Error(`ایمیل ارسال شد ولی ثبت وضعیت یادآوری ناموفق بود: ${error.message}`);
       sent++;
     } catch (e) {
       console.error(`task-reminders (${kind}) failed for`, task.id, e.message);
@@ -116,8 +124,8 @@ export default async function handler(req, res) {
       .lte("due_date", new Date(now + 48 * HOUR).toISOString());
     if (e2) throw e2;
 
-    const after = await process(admin, afterTasks || [], "after", "reminder_after_sent_at");
-    const before = await process(admin, beforeTasks || [], "before", "reminder_before_sent_at");
+    const after = await sendDueReminders(admin, afterTasks || [], "after", "reminder_after_sent_at");
+    const before = await sendDueReminders(admin, beforeTasks || [], "before", "reminder_before_sent_at");
 
     return res.status(200).json({ ok: true, after, before });
   } catch (err) {
