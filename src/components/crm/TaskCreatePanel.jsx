@@ -15,7 +15,7 @@ import {
 import JalaliDatePicker from "./JalaliDatePicker";
 
 export default function TaskCreatePanel({ open, onClose, onSaved, customerId, customerName }) {
-  const { employee } = useAuth();
+  const { employee, session } = useAuth();
   const [employees, setEmployees] = useState([]);
   const [subject, setSubject] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
@@ -66,16 +66,20 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         due = d.toISOString();
       }
 
-      const { error: insertError } = await supabase.from("tasks").insert([
-        {
-          customer_id: customerId,
-          subject: subject.trim(),
-          assignee_id: assigneeId,
-          created_by: employee?.id || null,
-          due_date: due,
-          note: note.trim() || null,
-        },
-      ]);
+      const { data: createdTask, error: insertError } = await supabase
+        .from("tasks")
+        .insert([
+          {
+            customer_id: customerId,
+            subject: subject.trim(),
+            assignee_id: assigneeId,
+            created_by: employee?.id || null,
+            due_date: due,
+            note: note.trim() || null,
+          },
+        ])
+        .select("id")
+        .single();
       if (insertError) throw insertError;
 
       // اعلان برای کاربر مسئول (اگر خودش نیست)
@@ -86,6 +90,35 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
             message: `📌 وظیفه جدید برای مشتری ${customerName}: ${subject.trim()}`,
           },
         ]);
+      }
+
+      // ایمیل وظیفه‌ی جدید بلافاصله بعد از ساخت فرستاده می‌شود.
+      // عمداً منتظرش نمی‌مانیم تا فرم دیر بسته نشود؛ اگر خطا بدهد، کرون بعدی دوباره تلاش می‌کند.
+      if (createdTask?.id) {
+        const taskId = createdTask.id;
+        (async () => {
+          try {
+            const {
+              data: { session: liveSession },
+            } = await supabase.auth.getSession();
+            const token = liveSession?.access_token || session?.access_token;
+            if (!token) return;
+            const res = await fetch("/api/task-created-email", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ taskId }),
+            });
+            if (!res.ok) {
+              const body = await res.json().catch(() => ({}));
+              console.error("ارسال ایمیل وظیفه ناموفق بود:", body.error || res.status);
+            }
+          } catch (err) {
+            console.error("ارسال ایمیل وظیفه ناموفق بود:", err?.message || err);
+          }
+        })();
       }
 
       onSaved?.();

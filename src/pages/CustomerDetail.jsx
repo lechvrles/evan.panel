@@ -23,10 +23,13 @@ import CustomerTags from "@/components/crm/CustomerTags";
 import TaskCreatePanel from "@/components/crm/TaskCreatePanel";
 import CallButton from "@/components/crm/CallButton";
 import VisitCreatePanel from "@/components/crm/VisitCreatePanel";
+import MentionText from "@/components/crm/MentionText";
+import { useMentionEmployees } from "@/lib/mentionEmployees";
 
 export default function CustomerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const mentionEmployees = useMentionEmployees();
   const [customer, setCustomer] = useState(null);
   const [referrer, setReferrer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -213,7 +216,11 @@ export default function CustomerDetail() {
                 }
               />
               {customer.notes && (
-                <InfoRow icon={StickyNote} label="یادداشت" value={customer.notes} />
+                <InfoRow
+                  icon={StickyNote}
+                  label="یادداشت"
+                  value={<MentionText text={customer.notes} employees={mentionEmployees} />}
+                />
               )}
             </div>
           </div>

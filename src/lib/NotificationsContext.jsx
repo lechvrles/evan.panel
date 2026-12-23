@@ -19,6 +19,21 @@ export function NotificationsProvider({ children }) {
 
   useEffect(() => {
     refresh();
+    // اعلان‌های جدید (مثلاً وقتی کسی ما را در یادداشت یا چت تگ می‌کند) بدون رفرش صفحه دیده شوند.
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, 20000);
+    const onFocus = () => refresh();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [refresh]);
 
   return (

@@ -6,6 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import ReferrerPicker from "@/components/crm/ReferrerPicker";
 import CustomerAccess, { AccessSectionHeader } from "@/components/crm/CustomerAccess";
+import MentionField from "@/components/crm/MentionField";
+import { useAuth } from "@/lib/AuthContext";
+import { mentionSnippet } from "@/lib/mentions";
+import { notifyTaggedEmployees, useMentionEmployees } from "@/lib/mentionEmployees";
 import {
   UserPlus,
   Loader2,
@@ -32,6 +36,8 @@ const stripToEmailChars = (value) => value.replace(EMAIL_CHARS_REGEX, "");
 export default function CustomerRegistration() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { employee } = useAuth();
+  const mentionEmployees = useMentionEmployees();
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
@@ -96,6 +102,15 @@ export default function CustomerRegistration() {
         .select("id")
         .single();
       if (insertError) throw insertError;
+
+      const customerName = `${form.first_name || ""} ${form.last_name || ""}`.trim();
+      await notifyTaggedEmployees({
+        text: form.notes,
+        employees: mentionEmployees,
+        actor: employee,
+        buildMessage: () =>
+          `📝 ${employee?.full_name?.trim() || "یکی از همکاران"} شما را در یادداشت مشتری «${customerName}» تگ کرد: ${mentionSnippet(form.notes)}`,
+      });
 
       if (accessIds.length) {
         const { error: accessError } = await supabase
@@ -237,12 +252,14 @@ export default function CustomerRegistration() {
               />
             </Field>
              <Field label="یادداشت" icon={StickyNote}>
-              <textarea
+              <MentionField
+                multiline
                 value={form.notes}
                 onChange={set("notes")}
+                employees={mentionEmployees}
                 rows={3}
                 className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 pr-10 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                placeholder="یادداشت درباره‌ی مشتری"
+                placeholder="یادداشت درباره‌ی مشتری (برای تگ همکار @ را تایپ کنید)"
               />
             </Field>
           </div>

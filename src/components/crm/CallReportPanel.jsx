@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { X, Loader2, ClipboardEdit, Timer, Zap } from "lucide-react";
 import JalaliDatePicker from "./JalaliDatePicker";
+import MentionField from "./MentionField";
+import { mentionSnippet } from "@/lib/mentions";
+import { notifyTaggedEmployees, useMentionEmployees } from "@/lib/mentionEmployees";
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -48,6 +51,7 @@ export default function CallReportPanel({
   autoStartIso, // وقتی از دکمه‌ی تماس داخل پروفایل باز شده، زمان واقعی از API میاد
 }) {
   const { employee } = useAuth();
+  const mentionEmployees = useMentionEmployees();
   const [subject, setSubject] = useState("");
   const [callDate, setCallDate] = useState(null); // Date
   const [startTimeStr, setStartTimeStr] = useState("");
@@ -155,6 +159,14 @@ export default function CallReportPanel({
         .from("notifications")
         .insert([{ employee_id: null, message: parts.join(" — ") }]);
 
+      await notifyTaggedEmployees({
+        text: report,
+        employees: mentionEmployees,
+        actor: employee,
+        buildMessage: () =>
+          `📞 ${employee?.full_name?.trim() || "یکی از همکاران"} شما را در یادداشت تماس با «${customerName}» تگ کرد: ${mentionSnippet(report)}`,
+      });
+
       onSaved?.();
       onClose();
     } catch (err) {
@@ -239,12 +251,14 @@ export default function CallReportPanel({
 
           <div className="space-y-1.5">
             <Label>گزارش</Label>
-            <textarea
+            <MentionField
+              multiline
               value={report}
               onChange={(e) => setReport(e.target.value)}
+              employees={mentionEmployees}
               rows={5}
               className="flex w-full rounded-xl border border-input bg-transparent px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              placeholder="خلاصه‌ی مکالمه را بنویسید…"
+              placeholder="خلاصه‌ی مکالمه را بنویسید… برای تگ همکار @ را تایپ کنید"
             />
           </div>
 

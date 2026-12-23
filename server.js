@@ -9,6 +9,7 @@ import resetPassword from "./api/reset-employee-password.js";
 import callCustomer from "./api/call-customer.js";
 import callRecording from "./api/call-recording.js";
 import telefonchyWebhook from "./api/telefonchy-webhook.js";
+import taskCreatedEmail from "./api/task-created-email.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -49,6 +50,7 @@ app.post("/api/delete-employee", deleteEmployee);
 app.post("/api/reset-employee-password", resetPassword);
 app.post("/api/call-customer", callCustomer);
 app.get("/api/call-recording", callRecording);
+app.post("/api/task-created-email", taskCreatedEmail);
 app.all("/api/telefonchy-webhook", telefonchyWebhook);
 
 const dist = path.join(__dirname, "dist");

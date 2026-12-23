@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AttachPhoneDialog from "@/components/crm/AttachPhoneDialog";
+import MentionText from "@/components/crm/MentionText";
+import { useMentionEmployees } from "@/lib/mentionEmployees";
 
 const STATUS_LABELS = {
   ANSWERED: { label: "پاسخ داده شد", cls: "bg-emerald-50 text-emerald-700" },
@@ -178,6 +180,7 @@ const COLUMNS = ["مبدا", "مقصد", "زمان", "وضعیت", "فایل ص�
 const PAGE_SIZE = 50;
 export default function CallHistory() {
   const navigate = useNavigate();
+  const mentionEmployees = useMentionEmployees();
   const [rows, setRows] = useState([]);
   const [customersById, setCustomersById] = useState({});
   const [employeesById, setEmployeesById] = useState({});
@@ -415,7 +418,9 @@ export default function CallHistory() {
                             title={note}
                           >
                             <StickyNote className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
-                            <span>{note}</span>
+                            <span>
+                              <MentionText text={note} employees={mentionEmployees} />
+                            </span>
                           </p>
                         ) : (
                           <span className="text-xs text-muted-foreground">—</span>

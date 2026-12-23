@@ -24,6 +24,14 @@ import {
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatJalali } from "./JalaliDatePicker";
+import MentionField from "./MentionField";
+import MentionText from "./MentionText";
+import { findMentionedEmployees, mentionSnippet } from "@/lib/mentions";
+import {
+  loadMentionEmployees,
+  notifyTaggedEmployees,
+  useMentionEmployees,
+} from "@/lib/mentionEmployees";
 
 const aKey = (r) => `${r._kind}-${r.id}`; // جلوگیری از تداخل id گزارش و لاگ
 
@@ -133,6 +141,7 @@ function formatTime(iso) {
 
 export default function CallTimeline({ customerId, customerName, refreshKey, onAddReport, onAddTask, onAddVisit }) {
   const { employee } = useAuth();
+  const mentionEmployees = useMentionEmployees();
   const [feed, setFeed] = useState(null);
   const [loading, setLoading] = useState(true);
   const [messagesRefresh, setMessagesRefresh] = useState(0);
@@ -413,18 +422,27 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
         file_type = pendingFile.type;
       }
 
+      const text = messageText.trim();
       const { error: insertError } = await supabase.from("customer_messages").insert([
         {
           customer_id: customerId,
           employee_id: employee?.id || null,
           reply_to_id: replyTo?.id || null,
-          message: messageText.trim(),
+          message: text,
           file_path,
           file_name,
           file_type,
         },
       ]);
       if (insertError) throw insertError;
+
+      await notifyTaggedEmployees({
+        text,
+        employees: mentionEmployees,
+        actor: employee,
+        buildMessage: () =>
+          `💬 ${employee?.full_name?.trim() || "یکی از همکاران"} شما را در چت مشتری «${customerName}» تگ کرد: ${mentionSnippet(text)}`,
+      });
 
       setMessageText("");
       setReplyTo(null);
@@ -505,6 +523,22 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
     if (err) {
       setSendError(err.message || "ویرایش پیام ناموفق بود");
       return;
+    }
+    if (text.includes("@")) {
+      const allEmployees = mentionEmployees.length
+        ? mentionEmployees
+        : await loadMentionEmployees();
+      const previousIds = findMentionedEmployees(m.message || "", allEmployees).map(
+        (item) => item.id
+      );
+      await notifyTaggedEmployees({
+        text,
+        employees: allEmployees,
+        actor: employee,
+        excludeIds: previousIds,
+        buildMessage: () =>
+          `💬 ${employee?.full_name?.trim() || "یکی از همکاران"} شما را در چت مشتری «${customerName}» تگ کرد: ${mentionSnippet(text)}`,
+      });
     }
     setFeed((prev) =>
       prev.map((i) => (i._kind === "message" && i.id === m.id ? { ...i, ...patch } : i))
@@ -673,7 +707,7 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
                   )}
                   {item.report && (
                     <p className="text-sm text-foreground/90 whitespace-pre-wrap">
-                      {item.report}
+                      <MentionText text={item.report} employees={mentionEmployees} />
                     </p>
                   )}
                 </div>
@@ -736,6 +770,7 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
                     isEditing={editingId === item.id}
                     editText={editText}
                     setEditText={setEditText}
+                    mentionEmployees={mentionEmployees}
                     savingEdit={savingEdit}
                     onReply={startReply}
                     onStartEdit={startEdit}
@@ -800,12 +835,13 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
           </button>
 
           <div className="relative flex-1 min-w-0">
-            <input
-              type="text"
+            <MentionField
               value={messageText}
-              ref={inputRef}
+              inputRef={inputRef}
               onChange={(e) => setMessageText(e.target.value)}
-              placeholder="پیام بنویسید…"
+              employees={mentionEmployees}
+              dropdownPlacement="top"
+              placeholder="پیام بنویسید… برای تگ همکار @ را تایپ کنید"
               className="w-full h-10 rounded-full bg-accent/40 border border-transparent focus:border-ring focus:outline-none pr-4 pl-10 text-sm"
             />
             {(messageText.trim() || pendingFile) && (
@@ -1038,7 +1074,7 @@ function ActivityPill({ item }) {
 }
 function MessageBubble({
   item, replied, fileUrl, isOwn, isEditing, editText, setEditText, savingEdit,
-  onReply, onStartEdit, onCancelEdit, onSaveEdit, onJump,
+  mentionEmployees, onReply, onStartEdit, onCancelEdit, onSaveEdit, onJump,
 }) {
   return (
     <div
@@ -1095,11 +1131,14 @@ function MessageBubble({
 
       {isEditing ? (
         <div className="space-y-2">
-          <textarea
+          <MentionField
+            multiline
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
+            employees={mentionEmployees}
             rows={3}
             autoFocus
+            placeholder="متن پیام… برای تگ همکار @ را تایپ کنید"
             className="flex w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
           <div className="flex justify-end gap-2">
@@ -1117,7 +1156,7 @@ function MessageBubble({
       ) : (
         item.message && (
           <p className="text-sm text-foreground/90 whitespace-pre-wrap break-words">
-            {item.message}
+            <MentionText text={item.message} employees={mentionEmployees} />
             {item.edited_at && (
               <span className="text-[10px] text-muted-foreground mr-1.5">(ویرایش شده)</span>
             )}

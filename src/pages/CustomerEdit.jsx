@@ -8,6 +8,13 @@ import { Image } from "@/components/ui/image";
 import { useAuth } from "@/lib/AuthContext";
 import ReferrerPicker from "@/components/crm/ReferrerPicker";
 import CustomerAccess, { AccessSectionHeader } from "@/components/crm/CustomerAccess";
+import MentionField from "@/components/crm/MentionField";
+import { findMentionedEmployees, mentionSnippet } from "@/lib/mentions";
+import {
+  loadMentionEmployees,
+  notifyTaggedEmployees,
+  useMentionEmployees,
+} from "@/lib/mentionEmployees";
 import {
   Loader2,
   Save,
@@ -26,6 +33,8 @@ import {
 export default function CustomerEdit() {
   const { employee } = useAuth();
   const isAdmin = employee?.role === "admin";
+  const mentionEmployees = useMentionEmployees();
+  const originalNotesRef = useRef("");
   const [deleting, setDeleting] = useState(false);
   const { id } = useParams();
   const navigate = useNavigate();
@@ -46,8 +55,13 @@ export default function CustomerEdit() {
         .eq("id", id)
         .maybeSingle();
       if (!active) return;
-      if (fetchError || !data) setNotFound(true);
-      else setForm(data);
+      if (fetchError || !data) {
+        setNotFound(true);
+        originalNotesRef.current = "";
+      } else {
+        setForm(data);
+        originalNotesRef.current = data.notes || "";
+      }
       setLoading(false);
     })();
     return () => {
@@ -118,6 +132,27 @@ export default function CustomerEdit() {
         .update(updates)
         .eq("id", id);
       if (updateError) throw updateError;
+
+      if (typeof updates.notes === "string" && updates.notes.includes("@")) {
+        const allEmployees = mentionEmployees.length
+          ? mentionEmployees
+          : await loadMentionEmployees();
+        const previouslyMentioned = findMentionedEmployees(
+          originalNotesRef.current,
+          allEmployees
+        ).map((item) => item.id);
+        const customerName = `${updates.first_name || ""} ${updates.last_name || ""}`.trim();
+        await notifyTaggedEmployees({
+          text: updates.notes,
+          employees: allEmployees,
+          actor: employee,
+          excludeIds: previouslyMentioned,
+          buildMessage: () =>
+            `📝 ${employee?.full_name?.trim() || "یکی از همکاران"} شما را در یادداشت مشتری «${customerName}» تگ کرد: ${mentionSnippet(updates.notes)}`,
+        });
+      }
+      originalNotesRef.current = updates.notes || "";
+
       navigate(`/customers/${id}`);
     } catch (err) {
       setError(err.message || "ذخیره تغییرات ناموفق بود");
@@ -284,12 +319,14 @@ export default function CustomerEdit() {
           </div>
           <div className="p-6 sm:p-8">
             <Field label="یادداشت" icon={StickyNote}>
-              <textarea
+              <MentionField
+                multiline
                 value={form.notes || ""}
                 onChange={set("notes")}
+                employees={mentionEmployees}
                 rows={3}
                 className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                placeholder="یادداشت"
+                placeholder="یادداشت (برای تگ همکار @ را تایپ کنید)"
               />
             </Field>
           </div>
