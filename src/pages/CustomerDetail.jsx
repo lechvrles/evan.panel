@@ -14,6 +14,7 @@ import {
   CalendarClock,
   StickyNote,
   UserPlus,
+  FileText,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ import CustomerTags from "@/components/crm/CustomerTags";
 import TaskCreatePanel from "@/components/crm/TaskCreatePanel";
 import CallButton from "@/components/crm/CallButton";
 import VisitCreatePanel from "@/components/crm/VisitCreatePanel";
+import ProformaSendPanel from "@/components/crm/ProformaSendPanel";
 import MentionText from "@/components/crm/MentionText";
 import { useMentionEmployees } from "@/lib/mentionEmployees";
 
@@ -37,6 +39,7 @@ export default function CustomerDetail() {
   const [visitOpen, setVisitOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
+  const [proformaOpen, setProformaOpen] = useState(false);
   const [reportAutoStartIso, setReportAutoStartIso] = useState(null);
   const [reportInitialAudio, setReportInitialAudio] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -163,6 +166,15 @@ export default function CustomerDetail() {
               customerName={fullName}
               onCallSuccess={(isoStart) => openReport(isoStart)}
             />
+
+            <button
+              type="button"
+              onClick={() => setProformaOpen(true)}
+              className="mt-3 inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full border border-border bg-card text-sm font-medium hover:bg-accent transition-colors"
+            >
+              <FileText className="w-4 h-4 text-primary" />
+              ارسال پیش‌فاکتور با پیامک
+            </button>
           </div>
 
           {/* قالب مستطیل عمودی — جزئیات دیگر */}
@@ -261,6 +273,13 @@ export default function CustomerDetail() {
         customerId={id}
         customerName={fullName}
         projectName={customer.project_name}
+      />
+      <ProformaSendPanel
+        open={proformaOpen}
+        onClose={() => setProformaOpen(false)}
+        customerId={id}
+        customerName={fullName}
+        customerPhone={customer.phone}
       />
     </div>
   );

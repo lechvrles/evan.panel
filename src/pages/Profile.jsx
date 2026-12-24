@@ -12,8 +12,10 @@ import {
   Lock,
   Save,
   Mail,
+  Phone,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import { normalizeMobileInput } from "@/lib/phone";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -23,6 +25,7 @@ export default function Profile() {
   const [fullName, setFullName] = useState(employee?.full_name || "");
   const [avatarUrl, setAvatarUrl] = useState(employee?.avatar_url || "");
   const [personalEmail, setPersonalEmail] = useState(employee?.personal_email || "");
+  const [phone, setPhone] = useState(employee?.phone || "");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -63,11 +66,21 @@ export default function Profile() {
       setError("فرمت ایمیل شخصی صحیح نیست");
       return;
     }
+    const phoneTrim = phone.trim();
+    if (phoneTrim && !/^09\d{9}$/.test(phoneTrim)) {
+      setError("شماره موبایل باید ۱۱ رقم و با 09 شروع شود");
+      return;
+    }
     setSaving(true);
     try {
       const { error: updateError } = await supabase
         .from("employees")
-        .update({ full_name: fullName, avatar_url: avatarUrl, personal_email: emailTrim || null  })
+        .update({
+          full_name: fullName,
+          avatar_url: avatarUrl,
+          personal_email: emailTrim || null,
+          phone: phoneTrim || null,
+        })
         .eq("id", employee.id);
       if (updateError) throw updateError;
 
@@ -181,6 +194,25 @@ export default function Profile() {
             </div>
             <p className="text-xs text-muted-foreground">
               یادآوری وظایف به این ایمیل ارسال می‌شود.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label>شماره موبایل</Label>
+            <div className="relative">
+              <Phone className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="tel"
+                inputMode="numeric"
+                dir="ltr"
+                value={phone}
+                onChange={(e) => setPhone(normalizeMobileInput(e.target.value))}
+                className="h-11 pr-10 text-left"
+                placeholder="09xxxxxxxxx"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              پیامک قرار بازدید و یادآوری‌ها به این شماره ارسال می‌شود.
             </p>
           </div>
 

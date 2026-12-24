@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/select";
 import JalaliDatePicker, { formatJalali } from "./JalaliDatePicker";
 import { cn } from "@/lib/utils";
+import { sendSmsRequest, visitSmsWarning } from "@/lib/smsClient";
+import { toast } from "@/components/ui/use-toast";
 
 const TARGETS = [
   { id: "customer", label: "مشتری" },
@@ -58,7 +60,7 @@ export default function VisitCreatePanel({
       const [{ data: emps }, { data: custs }] = await Promise.all([
         supabase
           .from("employees")
-          .select("id, full_name, position, status")
+          .select("id, full_name, position, status, phone")
           .order("full_name", { ascending: true }),
         supabase
           .from("customers")
@@ -108,19 +110,23 @@ export default function VisitCreatePanel({
     setSaving(true);
     try {
       const selectedProject = projects.find((p) => p.name === project);
-      const { error: insertError } = await supabase.from("visits").insert([
-        {
-          // در حالت پروژه، قرار روی تایم‌لاین همین مشتری ثبت می‌شود
-          customer_id: targetType === "customer" ? targetCustomerId : customerId,
-          target_type: targetType,
-          project_name: targetType === "project" ? project : null,
-          project_location: targetType === "project" ? selectedProject?.location || null : null,
-          visit_at: when.toISOString(),
-          assignee_id: assigneeId,
-          created_by: employee?.id || null,
-          note: note.trim() || null,
-        },
-      ]);
+      const { data: createdVisit, error: insertError } = await supabase
+        .from("visits")
+        .insert([
+          {
+            // در حالت پروژه، قرار روی تایم‌لاین همین مشتری ثبت می‌شود
+            customer_id: targetType === "customer" ? targetCustomerId : customerId,
+            target_type: targetType,
+            project_name: targetType === "project" ? project : null,
+            project_location: targetType === "project" ? selectedProject?.location || null : null,
+            visit_at: when.toISOString(),
+            assignee_id: assigneeId,
+            created_by: employee?.id || null,
+            note: note.trim() || null,
+          },
+        ])
+        .select("id")
+        .single();
       if (insertError) throw insertError;
 
       if (assigneeId !== employee?.id) {
@@ -142,8 +148,26 @@ export default function VisitCreatePanel({
         ]);
       }
 
+      const visitId = createdVisit?.id;
       onSaved?.();
       onClose();
+
+      // ارسال پیامک بعد از ثبت قرار و بسته شدن پنل انجام می‌شود تا کندی یا
+      // خطای ملی‌پیامک جلوی ثبت قرار و تجربه‌ی کاربر را نگیرد.
+      if (visitId) {
+        sendSmsRequest("/api/sms/visit", { visitId }).then((smsResult) => {
+          const warning = smsResult?.ok
+            ? visitSmsWarning(smsResult.results)
+            : smsResult?.error || "خطای نامشخص";
+          if (warning) {
+            toast({
+              title: "قرار ثبت شد، ولی پیامک کامل ارسال نشد",
+              description: warning,
+              variant: "destructive",
+            });
+          }
+        });
+      }
     } catch (err) {
       setError(err.message || "ثبت قرار بازدید ناموفق بود");
     } finally {
@@ -262,6 +286,15 @@ export default function VisitCreatePanel({
                 ))}
               </SelectContent>
             </Select>
+            {(() => {
+              const selected = employees.find((e) => e.id === assigneeId);
+              if (!selected || selected.phone) return null;
+              return (
+                <p className="text-[11px] text-amber-700">
+                  شماره موبایل این کارشناس در پروفایلش ثبت نشده؛ پیامک قرار برای او ارسال نمی‌شود.
+                </p>
+              );
+            })()}
           </div>
 
           {/* یادداشت */}

@@ -1,4 +1,5 @@
 import { getAdminClient, requireAdmin } from "./_admin.js";
+import { normalizeIranMobile } from "./_sms.js";
 
 const INTERNAL_EMAIL_DOMAIN = "evan-crm.internal";
 const toInternalEmail = (username) =>
@@ -16,11 +17,21 @@ export default async function handler(req, res) {
   try {
     await requireAdmin(req, admin);
 
-    const { username, password, full_name, position, extension, role } = req.body || {};
+    const { username, password, full_name, position, extension, role, phone } = req.body || {};
     if (!username || !password || password.length < 6) {
       return res.status(400).json({
         error: "نام کاربری الزامی و رمز عبور باید حداقل ۶ کاراکتر باشد",
       });
+    }
+    const rawPhone = String(phone || "").trim();
+    let normalizedPhone = null;
+    if (rawPhone) {
+      normalizedPhone = normalizeIranMobile(rawPhone);
+      if (!normalizedPhone) {
+        return res.status(400).json({
+          error: "شماره موبایل باید ۱۱ رقم و با 09 شروع شود",
+        });
+      }
     }
     const safeRole = VALID_ROLES.includes(role) ? role : "employee";
 
@@ -34,6 +45,7 @@ export default async function handler(req, res) {
         position: position || "",
         extension: extension || "",
         role: safeRole,
+        phone: normalizedPhone,
       },
     });
 
@@ -44,10 +56,15 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: message });
     }
 
-    if (safeRole !== "employee" || position || extension) {
+    if (safeRole !== "employee" || position || extension || normalizedPhone) {
       await admin
         .from("employees")
-        .update({ role: safeRole, position: position || "", extension: extension || "" })
+        .update({
+          role: safeRole,
+          position: position || "",
+          extension: extension || "",
+          phone: normalizedPhone,
+        })
         .eq("id", created.user.id);
     }
 

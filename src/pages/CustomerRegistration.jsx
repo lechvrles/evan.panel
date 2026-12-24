@@ -10,6 +10,7 @@ import MentionField from "@/components/crm/MentionField";
 import { useAuth } from "@/lib/AuthContext";
 import { mentionSnippet } from "@/lib/mentions";
 import { notifyTaggedEmployees, useMentionEmployees } from "@/lib/mentionEmployees";
+import { sendSmsRequest } from "@/lib/smsClient";
 import {
   UserPlus,
   Loader2,
@@ -102,6 +103,11 @@ export default function CustomerRegistration() {
         .select("id")
         .single();
       if (insertError) throw insertError;
+
+      // پیامک خوش‌آمدگویی بلافاصله بعد از ثبت مشتری؛ اگر خطا بدهد ثبت مشتری خراب نمی‌شود.
+      sendSmsRequest("/api/sms/welcome", { customerId: created.id }).then((res) => {
+        if (!res.ok) console.error("ارسال پیامک خوش‌آمد ناموفق بود:", res.error);
+      });
 
       const customerName = `${form.first_name || ""} ${form.last_name || ""}`.trim();
       await notifyTaggedEmployees({

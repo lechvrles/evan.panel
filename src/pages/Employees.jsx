@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { ROLE_OPTIONS, POSITION_SUGGESTIONS } from "@/lib/roles";
+import { isValidIranMobile, normalizeMobileInput } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,6 +50,7 @@ export default function Employees() {
     full_name: "",
     position: "",
     extension: "",
+    phone: "",
     role: "employee",
   });
   const [creating, setCreating] = useState(false);
@@ -77,6 +79,10 @@ export default function Employees() {
   const handleCreate = async (e) => {
     e.preventDefault();
     setError("");
+    if (form.phone && !isValidIranMobile(form.phone)) {
+      setError("شماره موبایل باید ۱۱ رقم و با 09 شروع شود");
+      return;
+    }
     setCreating(true);
     try {
       await authedFetch("/api/create-employee", form);
@@ -86,6 +92,7 @@ export default function Employees() {
         full_name: "",
         position: "",
         extension: "",
+        phone: "",
         role: "employee",
       });
       await loadEmployees();
@@ -121,6 +128,25 @@ export default function Employees() {
       setError(err.message);
     } finally {
       setResetting(false);
+    }
+  };
+
+  const handleMobileChange = async (emp, rawValue) => {
+    setError("");
+    const value = normalizeMobileInput(rawValue);
+    if (value && !isValidIranMobile(value)) {
+      setError("شماره موبایل باید ۱۱ رقم و با 09 شروع شود");
+      await loadEmployees();
+      return;
+    }
+    const next = value || null;
+    if (next !== (emp.phone || null)) {
+      const { error: updateError } = await supabase
+        .from("employees")
+        .update({ phone: next })
+        .eq("id", emp.id);
+      if (updateError) setError(updateError.message);
+      else await loadEmployees();
     }
   };
 
@@ -233,6 +259,22 @@ export default function Employees() {
               placeholder="مثلاً: 1510"
             />
           </div>
+          <div className="space-y-1.5">
+            <Label>شماره موبایل (اختیاری)</Label>
+            <Input
+              type="tel"
+              inputMode="tel"
+              dir="ltr"
+              value={form.phone}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, phone: normalizeMobileInput(e.target.value) }))
+              }
+              placeholder="09xxxxxxxxx"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              برای ارسال پیامک قرار بازدید و یادآوری‌ها استفاده می‌شود.
+            </p>
+          </div>
         </div>
         <div className="flex justify-end">
           <Button type="submit" disabled={creating}>
@@ -258,13 +300,14 @@ export default function Employees() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-sm">
+            <table className="w-full min-w-[1040px] text-sm">
               <thead>
                 <tr className="bg-muted/40 text-xs text-muted-foreground">
                   <th className="px-5 py-3 text-right font-medium">کارمند</th>
                   <th className="px-5 py-3 text-right font-medium">نام کاربری</th>
                   <th className="px-3 py-3 text-right font-medium">سمت شغلی</th>
                   <th className="px-3 py-3 text-right font-medium">داخلی</th>
+                  <th className="px-3 py-3 text-right font-medium">موبایل</th>
                   <th className="px-3 py-3 text-center font-medium">نقش</th>
                   <th className="px-3 py-3 text-center font-medium">وضعیت</th>
                   <th className="px-5 py-3 text-left font-medium">
@@ -275,7 +318,7 @@ export default function Employees() {
               <tbody className="divide-y divide-border">
                 {employees.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-5 py-10 text-center text-muted-foreground">
+                    <td colSpan={8} className="px-5 py-10 text-center text-muted-foreground">
                       هنوز کارمندی ثبت نشده است.
                     </td>
                   </tr>
@@ -331,6 +374,18 @@ export default function Employees() {
                             }
                           }}
                           className="h-9 text-xs px-3 w-24 bg-transparent border-transparent hover:border-border focus:border-input"
+                        />
+                      </td>
+
+                      <td className="px-3 py-3">
+                        <Input
+                          key={emp.phone || "no-phone"}
+                          defaultValue={emp.phone || ""}
+                          placeholder="09xxxxxxxxx"
+                          dir="ltr"
+                          inputMode="tel"
+                          onBlur={(e) => handleMobileChange(emp, e.target.value)}
+                          className="h-9 text-xs px-3 w-32 text-left bg-transparent border-transparent hover:border-border focus:border-input"
                         />
                       </td>
 
