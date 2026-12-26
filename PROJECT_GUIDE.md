@@ -89,6 +89,9 @@
 | `delete-employee.js` | API حذف کارمند |
 | `call-customer.js` | API ثبت/مدیریت تماس با مشتری |
 | `telefonchy-webhook.js` | وبهوک سرویس تماس telefonchy |
+| `_telefonchy.js` | توابع مشترک پردازش و نگاشت تماس‌های تلفن‌چی |
+| `_telefonchy-sync.js` | همگام‌سازی تماس‌ها و فایل‌های صوتی جدید از API تلفن‌چی |
+| `telefonchy-sync.js` | مسیر API همگام‌سازی (برای کرون/اجرای دستی) |
 
 ---
 

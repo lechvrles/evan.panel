@@ -1,7 +1,8 @@
 {
   "crons": [
     { "path": "/api/task-reminders", "schedule": "0 5 * * *" },
-    { "path": "/api/visit-sms-reminders", "schedule": "*/15 * * * *" }
+    { "path": "/api/visit-sms-reminders", "schedule": "*/15 * * * *" },
+    { "path": "/api/telefonchy-sync", "schedule": "* * * * *" }
   ],
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }

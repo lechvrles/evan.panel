@@ -9,6 +9,8 @@ import resetPassword from "./api/reset-employee-password.js";
 import callCustomer from "./api/call-customer.js";
 import callRecording from "./api/call-recording.js";
 import telefonchyWebhook from "./api/telefonchy-webhook.js";
+import telefonchySync from "./api/telefonchy-sync.js";
+import { syncTelefonchyCalls } from "./api/_telefonchy-sync.js";
 import taskCreatedEmail from "./api/task-created-email.js";
 import smsWelcome from "./api/sms/welcome.js";
 import smsVisit from "./api/sms/visit.js";
@@ -58,9 +60,36 @@ app.post("/api/sms/welcome", smsWelcome);
 app.post("/api/sms/visit", smsVisit);
 app.all("/api/visit-sms-reminders", visitSmsReminders);
 app.all("/api/telefonchy-webhook", telefonchyWebhook);
+app.all("/api/telefonchy-sync", telefonchySync);
 
 const dist = path.join(__dirname, "dist");
 app.use(express.static(dist));
 app.get("/{*splat}", (req, res) => res.sendFile(path.join(dist, "index.html")));
 
 app.listen(process.env.PORT || 3000);
+
+// پشتیبان وب‌هوک: اگر وب‌هوک تلفن‌چی به هر دلیلی تماسی را نفرستد، تماس‌ها و
+// فایل‌های صوتی جدید هر دقیقه از API تلفن‌چی خوانده و در تاریخچه ثبت می‌شوند.
+if (process.env.TELEFONCHY_TOKEN && process.env.TELEFONCHY_SERVICE_ID) {
+  let syncing = false;
+  const runSync = async () => {
+    if (syncing) return;
+    syncing = true;
+    try {
+      const result = await syncTelefonchyCalls();
+      if (result.ok && (result.inserted || result.updated)) {
+        console.log(
+          `[telefonchy-sync] fetched=${result.fetched} inserted=${result.inserted} updated=${result.updated}`
+        );
+      }
+    } catch (err) {
+      console.error("[telefonchy-sync] error:", err?.message || err);
+    } finally {
+      syncing = false;
+    }
+  };
+  const initialTimer = setTimeout(runSync, 2000);
+  const syncInterval = setInterval(runSync, 60_000);
+  if (initialTimer.unref) initialTimer.unref();
+  if (syncInterval.unref) syncInterval.unref();
+}
