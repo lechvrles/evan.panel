@@ -14,7 +14,6 @@ export const SMS_PATTERNS = {
     env: "MELIPAYAMAK_PATTERN_VISIT_REMINDER_EXPERT",
     title: "یادآوری قرار به کارشناس",
   },
-  proforma: { env: "MELIPAYAMAK_PATTERN_PROFORMA", title: "پیامک پیش‌فاکتور" },
 };
 
 const PROVIDER_ERRORS = {

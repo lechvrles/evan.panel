@@ -162,7 +162,7 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
             <Input
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="مثلاً: ارسال پیش‌فاکتور"
+              placeholder="مثلاً: پیگیری قرار بازدید"
               autoFocus
             />
           </div>

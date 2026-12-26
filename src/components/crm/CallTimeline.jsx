@@ -20,6 +20,7 @@ import {
   Pencil,
   CalendarCheck,
   MapPin,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -32,6 +33,7 @@ import {
   notifyTaggedEmployees,
   useMentionEmployees,
 } from "@/lib/mentionEmployees";
+import useAutoRefresh from "@/hooks/useAutoRefresh";
 
 const aKey = (r) => `${r._kind}-${r.id}`; // جلوگیری از تداخل id گزارش و لاگ
 
@@ -145,6 +147,7 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
   const [feed, setFeed] = useState(null);
   const [loading, setLoading] = useState(true);
   const [messagesRefresh, setMessagesRefresh] = useState(0);
+  const [autoRefreshTick, setAutoRefreshTick] = useState(0);
   const [typeFilter, setTypeFilter] = useState("all");
   const [personFilter, setPersonFilter] = useState("all");
 
@@ -276,7 +279,10 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
     return () => {
       active = false;
     };
-  }, [customerId, refreshKey, messagesRefresh]);
+  }, [customerId, refreshKey, messagesRefresh, autoRefreshTick]);
+
+  // تاریخچه‌ی تماس‌ها، پیام‌ها و گزارش‌ها هنگام باز بودن صفحه خودکار تازه می‌شود.
+  useAutoRefresh(() => setAutoRefreshTick((k) => k + 1), { intervalMs: 10000 });
 
   // پخش صوت تماس‌ها
   useEffect(() => {
@@ -555,6 +561,18 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
     <div className="px-6 py-4 border-b border-border shrink-0 flex items-center justify-between gap-3">
       <h2 className="font-heading text-base font-semibold truncate">{customerName}</h2>
 
+      <div className="flex shrink-0 items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => setAutoRefreshTick((k) => k + 1)}
+        disabled={loading}
+        aria-label="بروزرسانی تاریخچه"
+        title="بروزرسانی تاریخچه"
+        className="grid h-9 w-9 place-items-center rounded-full border border-border hover:bg-accent transition-colors disabled:opacity-60"
+      >
+        <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin")} />
+      </button>
+
       <Popover>
         <PopoverTrigger asChild>
           <button
@@ -630,6 +648,7 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
           )}
         </PopoverContent>
       </Popover>
+      </div>
     </div>
 
       <div

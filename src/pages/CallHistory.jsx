@@ -12,11 +12,13 @@ import {
   UserPlus,
   Play,
   StickyNote,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AttachPhoneDialog from "@/components/crm/AttachPhoneDialog";
 import MentionText from "@/components/crm/MentionText";
 import { useMentionEmployees } from "@/lib/mentionEmployees";
+import useAutoRefresh from "@/hooks/useAutoRefresh";
 
 const STATUS_LABELS = {
   ANSWERED: { label: "پاسخ داده شد", cls: "bg-emerald-50 text-emerald-700" },
@@ -178,6 +180,7 @@ function AudioCell({ row }) {
 
 const COLUMNS = ["مبدا", "مقصد", "زمان", "وضعیت", "فایل صوتی / عملیات", "یادداشت"];
 const PAGE_SIZE = 50;
+const AUTO_REFRESH_MS = 10000;
 export default function CallHistory() {
   const navigate = useNavigate();
   const mentionEmployees = useMentionEmployees();
@@ -193,100 +196,134 @@ export default function CallHistory() {
   const generationRef = useRef(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const loadPage = useCallback(async (offset) => {
+  const loadRows = useCallback(
+    async (offset, limit, { replace = false, silent = false } = {}) => {
       if (fetchingRef.current) return;
       fetchingRef.current = true;
       const gen = generationRef.current;
-      if (offset === 0) setLoading(true);
+      if (silent) setRefreshing(true);
+      else if (replace) setLoading(true);
       else setLoadingMore(true);
 
-      const { data, error } = await supabase
-        .from("call_logs")
-        .select("*")
-        .order("received_at", { ascending: false })
-        .order("id", { ascending: false }) // ترتیب پایدار بین صفحه‌ها
-        .range(offset, offset + PAGE_SIZE - 1);
+      try {
+        const { data, error } = await supabase
+          .from("call_logs")
+          .select("*")
+          .order("received_at", { ascending: false })
+          .order("id", { ascending: false }) // ترتیب پایدار بین صفحه‌ها
+          .range(offset, offset + limit - 1);
 
-      if (gen !== generationRef.current) return; // درخواست قدیمی
+        if (gen !== generationRef.current) return; // درخواست قدیمی
 
-      const list = error ? [] : data || [];
+        const list = error ? [] : data || [];
 
-      const customerIds = [...new Set(list.map((r) => r.matched_customer_id).filter(Boolean))];
-      const employeeIds = [...new Set(list.map((r) => r.employee_id).filter(Boolean))];
-      const callIds = [...new Set(list.map((r) => r.call_id).filter(Boolean))];
+        const customerIds = [...new Set(list.map((r) => r.matched_customer_id).filter(Boolean))];
+        const employeeIds = [...new Set(list.map((r) => r.employee_id).filter(Boolean))];
+        const callIds = [...new Set(list.map((r) => r.call_id).filter(Boolean))];
 
-      const [customersRes, employeesRes, notesRes] = await Promise.all([
-        customerIds.length
-          ? supabase.from("customers").select("id, first_name, last_name").in("id", customerIds)
-          : Promise.resolve({ data: [] }),
-        employeeIds.length
-          ? supabase.from("employees").select("id, full_name, extension").in("id", employeeIds)
-          : Promise.resolve({ data: [] }),
-        callIds.length
-          ? supabase.from("call_reports").select("call_id, subject, report").in("call_id", callIds)
-          : Promise.resolve({ data: [] }),
-      ]);
+        const [customersRes, employeesRes, notesRes] = await Promise.all([
+          customerIds.length
+            ? supabase.from("customers").select("id, first_name, last_name").in("id", customerIds)
+            : Promise.resolve({ data: [] }),
+          employeeIds.length
+            ? supabase.from("employees").select("id, full_name, extension").in("id", employeeIds)
+            : Promise.resolve({ data: [] }),
+          callIds.length
+            ? supabase.from("call_reports").select("call_id, subject, report").in("call_id", callIds)
+            : Promise.resolve({ data: [] }),
+        ]);
 
-      if (gen !== generationRef.current) return;
+        if (gen !== generationRef.current) return;
 
-      const cMap = {};
-      (customersRes.data || []).forEach((c) => {
-        cMap[c.id] = `${c.first_name} ${c.last_name}`;
-      });
-      const eMap = {};
-      (employeesRes.data || []).forEach((e) => {
-        eMap[e.id] = { name: e.full_name || "اپراتور", extension: e.extension };
-      });
-      const nMap = {};
-      (notesRes.data || []).forEach((n) => {
-        const text = [n.subject, n.report].filter(Boolean).join(" — ");
-        if (!text) return;
-        nMap[n.call_id] = nMap[n.call_id] ? `${nMap[n.call_id]}\n${text}` : text;
-      });
+        const cMap = {};
+        (customersRes.data || []).forEach((c) => {
+          cMap[c.id] = `${c.first_name} ${c.last_name}`;
+        });
+        const eMap = {};
+        (employeesRes.data || []).forEach((e) => {
+          eMap[e.id] = { name: e.full_name || "اپراتور", extension: e.extension };
+        });
+        const nMap = {};
+        (notesRes.data || []).forEach((n) => {
+          const text = [n.subject, n.report].filter(Boolean).join(" — ");
+          if (!text) return;
+          nMap[n.call_id] = nMap[n.call_id] ? `${nMap[n.call_id]}\n${text}` : text;
+        });
 
-      setCustomersById((p) => ({ ...p, ...cMap }));
-      setEmployeesById((p) => ({ ...p, ...eMap }));
-      setNotesByCallId((p) => ({ ...p, ...nMap }));
-      setRows((prev) => (offset === 0 ? list : [...prev, ...list]));
-      setHasMore(!error && list.length === PAGE_SIZE);
-      setLoading(false);
-      setLoadingMore(false);
-      fetchingRef.current = false;
-    }, []);
+        setCustomersById((p) => ({ ...p, ...cMap }));
+        setEmployeesById((p) => ({ ...p, ...eMap }));
+        setNotesByCallId((p) => ({ ...p, ...nMap }));
+        setRows((prev) => (replace ? list : [...prev, ...list]));
+        setHasMore(!error && list.length === limit);
+      } finally {
+        if (gen === generationRef.current) {
+          fetchingRef.current = false;
+          setLoading(false);
+          setLoadingMore(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    []
+  );
 
-    // بارگذاری اولیه (و بعد از تغییر reloadKey از صفر شروع می‌شود)
-    useEffect(() => {
-      generationRef.current += 1;
-      fetchingRef.current = false;
-      setRows([]);
-      setHasMore(true);
-      loadPage(0);
-    }, [reloadKey, loadPage]);
+  // ردیف‌های جدید یا تغییرکرده (مثل آماده شدن فایل صوتی و گزارش تماس) را
+  // بدون خالی کردن جدول و بدون از دست رفتن صفحه‌های بارگذاری‌شده می‌گیرد.
+  const refreshLoaded = () => {
+    if (fetchingRef.current) return;
+    loadRows(0, Math.max(PAGE_SIZE, rows.length), { replace: true, silent: true });
+  };
 
-    // اسکرول بی‌نهایت
-    useEffect(() => {
-      const el = sentinelRef.current;
-      if (!el || !hasMore || loading) return;
-      const observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) loadPage(rows.length);
-        },
-        { rootMargin: "400px" }
-      );
-      observer.observe(el);
-      return () => observer.disconnect();
-    }, [hasMore, loading, rows.length, loadPage]);
+  // بارگذاری اولیه (و بعد از تغییر reloadKey از صفر شروع می‌شود)
+  useEffect(() => {
+    generationRef.current += 1;
+    fetchingRef.current = false;
+    setRows([]);
+    setHasMore(true);
+    setRefreshing(false);
+    loadRows(0, PAGE_SIZE, { replace: true });
+  }, [reloadKey, loadRows]);
+
+  // بروزرسانی خودکار هنگام باز بودن صفحه و برگشت به تب
+  useAutoRefresh(refreshLoaded, { intervalMs: AUTO_REFRESH_MS });
+
+  // اسکرول بی‌نهایت
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore || loading || refreshing) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) loadRows(rows.length, PAGE_SIZE);
+      },
+      { rootMargin: "400px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, loading, refreshing, rows.length, loadRows]);
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
-      <div>
-        <h1 className="font-heading text-2xl sm:text-3xl font-semibold tracking-tight">
-          تاریخچه تماس‌ها
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          لیست تماس‌های ورودی، خروجی و وضعیت هرکدام.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-2xl sm:text-3xl font-semibold tracking-tight">
+            تاریخچه تماس‌ها
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            لیست تماس‌های ورودی، خروجی و وضعیت هرکدام.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={refreshLoaded}
+          disabled={loading || refreshing}
+          title="بروزرسانی لیست تماس‌ها"
+          className="mt-1 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs hover:bg-accent transition-colors disabled:opacity-60"
+        >
+          <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} />
+          بروزرسانی
+        </button>
       </div>
 
       <div className="rounded-2xl border border-border bg-card overflow-hidden">

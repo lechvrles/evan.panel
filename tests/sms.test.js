@@ -19,7 +19,6 @@ const ENV_KEYS = [
   "MELIPAYAMAK_PATTERN_VISIT_EXPERT",
   "MELIPAYAMAK_PATTERN_VISIT_REMINDER_CUSTOMER",
   "MELIPAYAMAK_PATTERN_VISIT_REMINDER_EXPERT",
-  "MELIPAYAMAK_PATTERN_PROFORMA",
   "VISIT_REMINDER_HOURS",
 ];
 
@@ -222,7 +221,8 @@ describe("sendPatternSms", () => {
 
   it("sends pattern variables to the API-key console endpoint", async () => {
     process.env.MELIPAYAMAK_API_KEY = "test-api-key";
-    process.env.MELIPAYAMAK_PATTERN_PROFORMA = "12345";
+    process.env.MELIPAYAMAK_PATTERN_VISIT_CUSTOMER = "12345";
+    const visitArgs = ["علی رضایی", "سارا محمدی", "پنجشنبه ۳ دی ۱۴۰۵", "۱۰:۰۰"];
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 200,
@@ -231,9 +231,9 @@ describe("sendPatternSms", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await sendPatternSms({
-      kind: "proforma",
+      kind: "visitCustomer",
       to: "+98 912 345 6789",
-      args: ["علی رضایی", "https://example.com/proforma.pdf"],
+      args: visitArgs,
     });
 
     expect(result).toMatchObject({
@@ -250,7 +250,7 @@ describe("sendPatternSms", () => {
     expect(JSON.parse(init.body)).toEqual({
       bodyId: 12345,
       to: "09123456789",
-      args: ["علی رضایی", "https://example.com/proforma.pdf"],
+      args: visitArgs,
     });
   });
 
@@ -291,36 +291,36 @@ describe("sendPatternSms", () => {
 
   it("turns provider error codes into clear Persian errors", async () => {
     process.env.MELIPAYAMAK_API_KEY = "test-api-key";
-    process.env.MELIPAYAMAK_PATTERN_PROFORMA = "12345";
+    process.env.MELIPAYAMAK_PATTERN_VISIT_CUSTOMER = "12345";
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
         ok: true,
         status: 200,
-        text: async () => "-10",
+        text: async () => "-6",
       }))
     );
 
     const result = await sendPatternSms({
-      kind: "proforma",
+      kind: "visitCustomer",
       to: "09123456789",
-      args: ["علی رضایی", "https://example.com/proforma.pdf"],
+      args: ["علی رضایی", "سارا محمدی", "پنجشنبه ۳ دی ۱۴۰۵", "۱۰:۰۰"],
     });
     expect(result.ok).toBe(false);
-    expect(result.code).toBe("-10");
-    expect(result.error).toContain("لینک");
+    expect(result.code).toBe("-6");
+    expect(result.error).toContain("ترتیب متغیرها");
   });
 
   it("skips invalid recipient numbers before calling the provider", async () => {
     process.env.MELIPAYAMAK_API_KEY = "test-api-key";
-    process.env.MELIPAYAMAK_PATTERN_PROFORMA = "12345";
+    process.env.MELIPAYAMAK_PATTERN_WELCOME = "12345";
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await sendPatternSms({
-      kind: "proforma",
+      kind: "welcome",
       to: "02188888888",
-      args: ["علی رضایی", "https://example.com/proforma.pdf"],
+      args: ["علی رضایی"],
     });
     expect(result).toMatchObject({
       ok: false,

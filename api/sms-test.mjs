@@ -39,7 +39,6 @@ const phone = arg("--phone");
 const personName = arg("--name", "مشتری آزمایشی");
 const expertName = arg("--expert", "کارشناس آزمایشی");
 const visitAt = arg("--visit-at", new Date(Date.now() + 4 * 3600 * 1000).toISOString());
-const link = arg("--link", "https://example.com/test.pdf");
 
 const def = SMS_PATTERNS[kind];
 if (!def) {
@@ -67,8 +66,6 @@ if (!normalizedPhone) {
 let smsArgs;
 if (kind === "welcome") {
   smsArgs = [personName];
-} else if (kind === "proforma") {
-  smsArgs = [personName, link];
 } else {
   const visitDate = new Date(visitAt);
   if (Number.isNaN(visitDate.getTime())) {
