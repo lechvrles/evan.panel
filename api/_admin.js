@@ -73,7 +73,7 @@ export async function requireEmployee(req, admin) {
 
   const { data: emp, error: empError } = await admin
     .from("employees")
-    .select("id, status")
+    .select("id, status, role, full_name")
     .eq("id", userData.user.id)
     .single();
 
@@ -88,5 +88,5 @@ export async function requireEmployee(req, admin) {
     throw err;
   }
 
-  return { callerId: userData.user.id };
+  return { callerId: userData.user.id, callerRole: emp.role, callerName: emp.full_name };
 }

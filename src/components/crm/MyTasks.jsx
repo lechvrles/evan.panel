@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Check, CalendarClock, ChevronLeft, ClipboardList, User as UserIcon } from "lucide-react";
+import { Loader2, Check, CalendarClock, ChevronLeft, ClipboardList, Pencil, User as UserIcon } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
 import { formatJalali } from "./JalaliDatePicker";
 import { cn } from "@/lib/utils";
+import TaskCreatePanel from "./TaskCreatePanel";
 
 const FILTERS = [
   { id: "open", label: "باز" },
@@ -25,6 +26,8 @@ export default function MyTasks() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("open");
+  const [editingTask, setEditingTask] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
     if (!employee?.id) return;
@@ -42,7 +45,7 @@ export default function MyTasks() {
     return () => {
       active = false;
     };
-  }, [employee?.id]);
+  }, [employee?.id, refreshKey]);
 
   const toggleDone = async (task) => {
     const done = task.status !== "done";
@@ -176,6 +179,20 @@ export default function MyTasks() {
                     )}
                   </div>
 
+                  {(employee?.role === "admin" || t.created_by === employee?.id) && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingTask(t);
+                      }}
+                      aria-label="ویرایش وظیفه"
+                      title="ویرایش وظیفه"
+                      className="mt-0.5 w-7 h-7 rounded-md grid place-items-center shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   {customer && (
                     <ChevronLeft className="w-4 h-4 mt-0.5 text-muted-foreground shrink-0" />
                   )}
@@ -185,6 +202,29 @@ export default function MyTasks() {
           </ul>
         )}
       </div>
+
+      <TaskCreatePanel
+        open={Boolean(editingTask)}
+        task={editingTask}
+        onClose={() => setEditingTask(null)}
+        onSaved={(updated) => {
+          if (updated?.id) {
+            setTasks((prev) =>
+              updated.assignee_id !== employee?.id
+                ? prev.filter((t) => t.id !== updated.id)
+                : prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t))
+            );
+          } else {
+            setRefreshKey((k) => k + 1);
+          }
+        }}
+        customerId={editingTask?.customer_id}
+        customerName={
+          editingTask?.customers
+            ? `${editingTask.customers.first_name} ${editingTask.customers.last_name}`
+            : ""
+        }
+      />
     </div>
   );
 }

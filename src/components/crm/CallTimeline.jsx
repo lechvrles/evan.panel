@@ -34,6 +34,7 @@ import {
   useMentionEmployees,
 } from "@/lib/mentionEmployees";
 import useAutoRefresh from "@/hooks/useAutoRefresh";
+import TaskCreatePanel from "./TaskCreatePanel";
 
 const aKey = (r) => `${r._kind}-${r.id}`; // جلوگیری از تداخل id گزارش و لاگ
 
@@ -167,6 +168,7 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -759,8 +761,9 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
               ) : item._kind === "task" ? (
                 <TaskBubble
                   item={item}
-                  canDelete={employee?.role === "admin" || item.created_by === employee?.id}
+                  canManage={employee?.role === "admin" || item.created_by === employee?.id}
                   onToggle={toggleTask}
+                  onEdit={setEditingTask}
                   onDelete={deleteTask}
                     />
                 ) : item._kind === "visit" ? (
@@ -909,10 +912,19 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
           </button>
         </form>
       </div>
+
+      <TaskCreatePanel
+        open={Boolean(editingTask)}
+        task={editingTask}
+        onClose={() => setEditingTask(null)}
+        onSaved={() => setMessagesRefresh((k) => k + 1)}
+        customerId={customerId}
+        customerName={customerName}
+      />
     </div>
   );
 }
-function TaskBubble({ item, canDelete, onToggle, onDelete }) {
+function TaskBubble({ item, canManage, onToggle, onEdit, onDelete }) {
   const done = item.status === "done";
   const overdue = !done && item.due_date && new Date(item.due_date) < new Date();
 
@@ -970,15 +982,27 @@ function TaskBubble({ item, canDelete, onToggle, onDelete }) {
             </span>
           )}
         </span>
-        {canDelete && (
-          <button
-            type="button"
-            onClick={() => onDelete(item)}
-            aria-label="حذف وظیفه"
-            className="w-6 h-6 rounded-md grid place-items-center text-amber-800/70 hover:bg-destructive/10 hover:text-destructive transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+        {canManage && (
+          <span className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onEdit(item)}
+              aria-label="ویرایش وظیفه"
+              title="ویرایش وظیفه"
+              className="w-6 h-6 rounded-md grid place-items-center text-amber-800/70 hover:bg-amber-100 hover:text-amber-950 transition-colors"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(item)}
+              aria-label="حذف وظیفه"
+              title="حذف وظیفه"
+              className="w-6 h-6 rounded-md grid place-items-center text-amber-800/70 hover:bg-destructive/10 hover:text-destructive transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </span>
         )}
       </div>
     </div>

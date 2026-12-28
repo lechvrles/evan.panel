@@ -14,8 +14,11 @@ import {
 } from "@/components/ui/select";
 import JalaliDatePicker from "./JalaliDatePicker";
 
-export default function TaskCreatePanel({ open, onClose, onSaved, customerId, customerName }) {
+export default function TaskCreatePanel({ open, onClose, onSaved, customerId, customerName, task = null }) {
   const { employee, session } = useAuth();
+  const isEdit = Boolean(task?.id);
+  // ویرایش فقط برای ادمین و سازندهٔ وظیفه است (بررسی نهایی سمت سرور در /api/task-update).
+  const canEdit = !isEdit || employee?.role === "admin" || task.created_by === employee?.id;
   const [employees, setEmployees] = useState([]);
   const [subject, setSubject] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
@@ -26,10 +29,10 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
 
   useEffect(() => {
     if (!open) return;
-    setSubject("");
-    setAssigneeId(employee?.id || "");
-    setDueDate(null);
-    setNote("");
+    setSubject(task?.subject || "");
+    setAssigneeId(task?.assignee_id || employee?.id || "");
+    setDueDate(task?.due_date ? new Date(task.due_date) : null);
+    setNote(task?.note || "");
     setError("");
     let active = true;
     (async () => {
@@ -37,12 +40,18 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         .from("employees")
         .select("id, full_name, position, status")
         .order("full_name", { ascending: true });
-      if (active) setEmployees((data || []).filter((e) => e.status !== "inactive"));
+      if (!active) return;
+      const list = (data || []).filter((e) => e.status !== "inactive");
+      // مسئول فعلی اگر غیرفعال شده باشد هم باید در فهرست بماند تا فرم خالی نشان داده نشود.
+      if (task?.assignee_id && !list.some((e) => e.id === task.assignee_id)) {
+        list.push({ id: task.assignee_id, full_name: task.assignee?.full_name || "مسئول فعلی" });
+      }
+      setEmployees(list);
     })();
     return () => {
       active = false;
     };
-  }, [open, employee?.id]);
+  }, [open, employee?.id, task]);
 
   if (!open) return null;
 
@@ -64,6 +73,36 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         const d = new Date(dueDate);
         d.setHours(23, 59, 59, 0); // مهلت تا پایان همان روز
         due = d.toISOString();
+      }
+
+      if (isEdit) {
+        if (!canEdit) {
+          throw new Error("فقط ادمین و سازندهٔ وظیفه می‌توانند آن را ویرایش کنند");
+        }
+        const {
+          data: { session: liveSession },
+        } = await supabase.auth.getSession();
+        const token = liveSession?.access_token || session?.access_token;
+        if (!token) throw new Error("نشست شما منقضی شده است؛ دوباره وارد شوید");
+        const res = await fetch("/api/task-update", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            taskId: task.id,
+            subject: subject.trim(),
+            assigneeId,
+            dueDate: due,
+            note: note.trim(),
+          }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || "ویرایش وظیفه ناموفق بود");
+        onSaved?.(body.task);
+        onClose();
+        return;
       }
 
       const { data: createdTask, error: insertError } = await supabase
@@ -140,7 +179,7 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2">
             <ListTodo className="w-4 h-4 text-primary" />
-            <h2 className="font-heading text-base font-semibold">ایجاد وظیفه</h2>
+            <h2 className="font-heading text-base font-semibold">{isEdit ? "ویرایش وظیفه" : "ایجاد وظیفه"}</h2>
           </div>
           <button
             type="button"
@@ -156,6 +195,12 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
           <p className="text-sm text-muted-foreground">
             مشتری: <span className="font-medium text-foreground">{customerName}</span>
           </p>
+
+          {isEdit && !canEdit && (
+            <p className="text-xs text-destructive">
+              فقط ادمین و سازندهٔ وظیفه می‌توانند آن را ویرایش کنند.
+            </p>
+          )}
 
           <div className="space-y-1.5">
             <Label>موضوع</Label>
@@ -206,8 +251,14 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
             <Button type="button" variant="destructive" onClick={onClose} disabled={saving}>
               انصراف
             </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "ایجاد"}
+            <Button type="submit" disabled={saving || (isEdit && !canEdit)}>
+              {saving ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : isEdit ? (
+                "ذخیره تغییرات"
+              ) : (
+                "ایجاد"
+              )}
             </Button>
           </div>
         </form>
