@@ -191,7 +191,7 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    if (!name.trim()) return setError("نام پرونده را وارد کنید");
+    if (!name.trim()) return setError("نام پروژه را وارد کنید");
     if (!location.trim()) return setError("موقعیت مکانی را وارد کنید");
     if (!stage) return setError("مرحله ساخت را انتخاب کنید");
 
@@ -221,7 +221,7 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
       onSaved?.();
       onClose();
     } catch (err) {
-      setError(err.message || "ثبت پرونده ناموفق بود");
+      setError(err.message || "ثبت پروژه ناموفق بود");
     } finally {
       setSaving(false);
     }
@@ -237,7 +237,7 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2">
             <FolderPlus className="w-4 h-4 text-primary" />
-            <h2 className="font-heading text-base font-semibold">ثبت پرونده</h2>
+            <h2 className="font-heading text-base font-semibold">ثبت پروژه</h2>
           </div>
           <button
             type="button"
@@ -261,7 +261,7 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="h-10 pr-9"
-                placeholder="نام پرونده / پروژه"
+                placeholder="نام پروژه"
               />
             </div>
           </div>
@@ -394,7 +394,7 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
                   className="w-full flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs text-right hover:bg-accent transition-colors"
                 >
                   <UserPlus className="w-4 h-4 text-muted-foreground shrink-0" />
-                  ساخت مشتری جدید و افزودن به پرونده
+                  ساخت مشتری جدید و افزودن به پروژه
                 </button>
               </div>
             ) : (
@@ -467,7 +467,7 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
               انصراف
             </Button>
             <Button type="submit" disabled={saving || savingPerson}>
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "ثبت پرونده"}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "ثبت پروژه"}
             </Button>
           </div>
         </form>

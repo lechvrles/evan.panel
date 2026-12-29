@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Plus,
   UserPlus,
+  FolderPlus,
   ListTodo,
   CalendarPlus,
 } from "lucide-react";
@@ -14,10 +15,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import TaskCreatePanel from "./TaskCreatePanel";
 import VisitCreatePanel from "./VisitCreatePanel";
+import ProjectFileCreatePanel from "./ProjectFileCreatePanel";
 import { toast } from "@/components/ui/use-toast";
 
 const MENU_ITEMS = [
   { id: "customer", label: "ثبت مشتری جدید", icon: UserPlus },
+  { id: "project", label: "ثبت پروژه", icon: FolderPlus },
   { id: "task", label: "ثبت وظیفه جدید", icon: ListTodo },
   { id: "visit", label: "ثبت قرار بازدید", icon: CalendarPlus },
 ];
@@ -50,6 +53,12 @@ export default function QuickCreateMenu() {
     setActiveModal(null);
     notifyDataChanged();
     toast({ title: "قرار بازدید ثبت شد" });
+  };
+
+  const handleProjectSaved = () => {
+    setActiveModal(null);
+    notifyDataChanged();
+    toast({ title: "پروژه جدید ثبت شد" });
   };
 
   return (
@@ -90,6 +99,11 @@ export default function QuickCreateMenu() {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <ProjectFileCreatePanel
+        open={activeModal === "project"}
+        onClose={close}
+        onSaved={handleProjectSaved}
+      />
       <TaskCreatePanel
         open={activeModal === "task"}
         onClose={close}
