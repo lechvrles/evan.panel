@@ -42,7 +42,6 @@ const baseNavStructure = [
     icon: Users,
     items: [
       { to: "/customers", label: "لیست مشتریان", icon: ListIcon, end: true },
-      { to: "/customers/register", label: "ثبت مشتری", icon: UserPlus },
     ],
   },
   {
