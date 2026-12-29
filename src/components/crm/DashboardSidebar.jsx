@@ -10,7 +10,6 @@ import {
   List as ListIcon,
   UserPlus,
   LayoutGrid,
-  ChevronDown,
   ShieldCheck,
   PhoneCall,
   Bell,
@@ -203,7 +202,7 @@ export default function DashboardSidebar({ open, onClose }) {
                         </span>
                         {showBadge && (
                           <span
-                            className="ms-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#201F1E] text-[#FFCF68] text-[11px] font-bold grid place-items-center shadow-[0_6px_14px_-8px_rgba(32,31,30,0.75)] ring-1 ring-white/70"
+                            className="ms-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#201F1E] text-white text-[11px] font-bold grid place-items-center shadow-[0_6px_14px_-8px_rgba(32,31,30,0.75)] ring-1 ring-white/70"
                             aria-label={`${badgeText} اعلان خوانده‌نشده`}
                           >
                             {badgeText}
@@ -248,7 +247,6 @@ export default function DashboardSidebar({ open, onClose }) {
                     {current?.position || (current?.role ? roleLabel(current.role) : current?.username)}
                   </p>
                 </div>
-                <ChevronDown className="w-4 h-4 text-[#201F1E]/40 shrink-0" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
