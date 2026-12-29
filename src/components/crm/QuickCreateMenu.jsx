@@ -60,7 +60,7 @@ export default function QuickCreateMenu() {
             type="button"
             aria-label="ایجاد جدید"
             title="ایجاد جدید"
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[14px] text-white text-[13px] font-semibold leading-none bg-gradient-to-l from-[#8FBEF2] via-[#4A90D9] to-[#2E6FD6] border border-white/50 shadow-[0_12px_26px_-12px_rgba(46,111,214,0.65),inset_0_1px_0_rgba(255,255,255,0.35)] hover:brightness-[1.05] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68] focus-visible:ring-offset-1 shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-[14px] overflow-hidden antialiased [background-clip:padding-box] text-[#201F1E] text-[13px] font-semibold leading-none bg-gradient-to-b from-[#FFD97E] to-[#FFC94F] border border-[#E9B94E]/60 shadow-[0_10px_22px_-12px_rgba(201,146,32,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] hover:from-[#FFDE8F] hover:to-[#FFD166] active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#201F1E]/70 focus-visible:ring-offset-1 shrink-0"
           >
             <Plus className="w-[18px] h-[18px] shrink-0" strokeWidth={2.6} />
             <span className="leading-none">جدید</span>
@@ -78,9 +78,9 @@ export default function QuickCreateMenu() {
               <DropdownMenuItem
                 key={item.id}
                 onSelect={() => handleSelect(item.id)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[#201F1E] cursor-pointer focus:bg-[#B0562F]/10 focus:text-[#201F1E]"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-[#201F1E] cursor-pointer focus:bg-[#FFCF68]/25 focus:text-[#201F1E]"
               >
-                <span className="w-8 h-8 rounded-xl bg-[#B0562F]/10 text-[#A9502C] grid place-items-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[#FFCF68]/30 text-[#8A5F14] grid place-items-center shrink-0">
                   <Icon className="w-4 h-4" />
                 </span>
                 {item.label}
