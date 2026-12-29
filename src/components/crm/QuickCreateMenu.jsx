@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Plus,
-  ChevronDown,
   UserPlus,
   ListTodo,
   CalendarPlus,
@@ -60,11 +59,10 @@ export default function QuickCreateMenu() {
           <button
             type="button"
             aria-label="ایجاد"
-            className="inline-flex items-center gap-1.5 h-10 pr-3.5 pl-2.5 rounded-full text-[13px] font-semibold text-white bg-gradient-to-b from-[#C9744B] to-[#A9502C] shadow-[0_14px_30px_-14px_rgba(169,80,44,0.75)] ring-1 ring-white/30 hover:from-[#D48057] hover:to-[#B65932] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68] focus-visible:ring-offset-1 shrink-0"
+            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-[13px] leading-none font-semibold text-white bg-gradient-to-b from-[#C9744B] to-[#A9502C] shadow-[0_14px_30px_-14px_rgba(169,80,44,0.75)] ring-1 ring-white/30 hover:from-[#D48057] hover:to-[#B65932] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68] focus-visible:ring-offset-1 shrink-0"
           >
-            <Plus className="w-[17px] h-[17px]" strokeWidth={2.6} />
-            <span className="whitespace-nowrap">ایجاد</span>
-            <ChevronDown className="w-4 h-4 opacity-85" strokeWidth={2.2} />
+            <Plus className="w-[17px] h-[17px] shrink-0" strokeWidth={2.6} />
+            <span className="whitespace-nowrap leading-none">ایجاد</span>
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent

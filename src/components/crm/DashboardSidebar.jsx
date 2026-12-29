@@ -195,13 +195,15 @@ export default function DashboardSidebar({ open, onClose }) {
                           cn(linkClass(isActive), "pr-9 pl-3.5")
                         }
                       >
-                        <span className="flex items-center gap-2 min-w-0">
-                          {ItemIcon && <ItemIcon className="w-4 h-4 shrink-0" />}
-                          <span className="truncate">{item.label}</span>
+                        <span className="flex items-center gap-2 min-w-0 leading-none">
+                          {ItemIcon && (
+                            <ItemIcon className="w-4 h-4 shrink-0 self-center" />
+                          )}
+                          <span className="truncate leading-none">{item.label}</span>
                         </span>
                         {showBadge && (
                           <span
-                            className="ms-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FFCF68] text-[#201F1E] text-[11px] font-bold grid place-items-center shadow-[0_6px_14px_-8px_rgba(32,31,30,0.55)] ring-1 ring-white/70"
+                            className="ms-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#201F1E] text-[#FFCF68] text-[11px] font-bold grid place-items-center shadow-[0_6px_14px_-8px_rgba(32,31,30,0.75)] ring-1 ring-white/70"
                             aria-label={`${badgeText} اعلان خوانده‌نشده`}
                           >
                             {badgeText}
