@@ -59,10 +59,10 @@ export default function QuickCreateMenu() {
           <button
             type="button"
             aria-label="ایجاد"
-            className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full text-[13px] leading-none font-semibold text-white bg-gradient-to-b from-[#C9744B] to-[#A9502C] shadow-[0_14px_30px_-14px_rgba(169,80,44,0.75)] ring-1 ring-white/30 hover:from-[#D48057] hover:to-[#B65932] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68] focus-visible:ring-offset-1 shrink-0"
+            title="ایجاد"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-xl text-white bg-gradient-to-b from-[#C9744B] to-[#A9502C] shadow-[0_14px_30px_-14px_rgba(169,80,44,0.75)] ring-1 ring-white/30 hover:from-[#D48057] hover:to-[#B65932] active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68] focus-visible:ring-offset-1 shrink-0"
           >
-            <Plus className="w-[17px] h-[17px] shrink-0" strokeWidth={2.6} />
-            <span className="whitespace-nowrap leading-none">ایجاد</span>
+            <Plus className="w-[19px] h-[19px]" strokeWidth={2.6} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
-  Home as HomeIcon,
   Users,
   PanelRight,
   Settings,
@@ -12,7 +11,6 @@ import {
   LayoutGrid,
   ShieldCheck,
   PhoneCall,
-  Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { roleLabel } from "@/lib/roles";
@@ -34,8 +32,8 @@ const baseNavStructure = [
     label: "اصلی",
     icon: LayoutGrid,
     items: [
-      { to: "/", label: "خانه", icon: HomeIcon, end: true },
-      { to: "/notifications", label: "اعلان‌ها", icon: Bell },
+      { to: "/", label: "خانه", end: true },
+      { to: "/notifications", label: "اعلان‌ها" },
     ],
   },
   {
@@ -178,7 +176,6 @@ export default function DashboardSidebar({ open, onClose }) {
                   )}
                 >
                   {entry.items.map((item) => {
-                    const ItemIcon = item.icon;
                     const showBadge = item.to === "/notifications" && unreadCount > 0;
                     const badgeText =
                       unreadCount > 99
@@ -194,12 +191,7 @@ export default function DashboardSidebar({ open, onClose }) {
                           cn(linkClass(isActive), "pr-9 pl-3.5")
                         }
                       >
-                        <span className="flex items-center gap-2 min-w-0 leading-none">
-                          {ItemIcon && (
-                            <ItemIcon className="w-4 h-4 shrink-0 self-center" />
-                          )}
-                          <span className="truncate leading-none">{item.label}</span>
-                        </span>
+                        <span className="truncate leading-none">{item.label}</span>
                         {showBadge && (
                           <span
                             className="ms-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#201F1E] text-white text-[11px] font-bold grid place-items-center shadow-[0_6px_14px_-8px_rgba(32,31,30,0.75)] ring-1 ring-white/70"
