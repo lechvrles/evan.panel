@@ -30,6 +30,12 @@ export default function MyTasks() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    const onDataChanged = () => setRefreshKey((k) => k + 1);
+    window.addEventListener("crm:data-changed", onDataChanged);
+    return () => window.removeEventListener("crm:data-changed", onDataChanged);
+  }, []);
+
+  useEffect(() => {
     if (!employee?.id) return;
     let active = true;
     (async () => {

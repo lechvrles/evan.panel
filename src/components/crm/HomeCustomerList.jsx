@@ -8,6 +8,13 @@ export default function HomeCustomerList() {
   const navigate = useNavigate();
   const [customers, setCustomers] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const onDataChanged = () => setRefreshKey((k) => k + 1);
+    window.addEventListener("crm:data-changed", onDataChanged);
+    return () => window.removeEventListener("crm:data-changed", onDataChanged);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -24,7 +31,7 @@ export default function HomeCustomerList() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshKey]);
 
   return (
     <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">

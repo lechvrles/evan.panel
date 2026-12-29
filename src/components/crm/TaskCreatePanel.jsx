@@ -20,6 +20,8 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
   // ویرایش فقط برای ادمین و سازندهٔ وظیفه است (بررسی نهایی سمت سرور در /api/task-update).
   const canEdit = !isEdit || employee?.role === "admin" || task.created_by === employee?.id;
   const [employees, setEmployees] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [selectedCustomerId, setSelectedCustomerId] = useState("");
   const [subject, setSubject] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
   const [dueDate, setDueDate] = useState(null);
@@ -34,29 +36,57 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
     setDueDate(task?.due_date ? new Date(task.due_date) : null);
     setNote(task?.note || "");
     setError("");
+    setSelectedCustomerId(customerId || "");
+    setCustomers([]);
     let active = true;
     (async () => {
-      const { data } = await supabase
-        .from("employees")
-        .select("id, full_name, position, status")
-        .order("full_name", { ascending: true });
+      // در حالت ایجاد از داشبورد مشتری از قبل انتخاب نشده؛ لیست مشتری‌ها را می‌گیریم.
+      const needCustomerList = !task && !customerId;
+      const [employeesResult, customersResult] = await Promise.all([
+        supabase
+          .from("employees")
+          .select("id, full_name, position, status")
+          .order("full_name", { ascending: true }),
+        needCustomerList
+          ? supabase
+              .from("customers")
+              .select("id, first_name, last_name, project_name")
+              .order("created_at", { ascending: false })
+              .limit(500)
+          : Promise.resolve({ data: null }),
+      ]);
       if (!active) return;
+      const { data } = employeesResult;
       const list = (data || []).filter((e) => e.status !== "inactive");
       // مسئول فعلی اگر غیرفعال شده باشد هم باید در فهرست بماند تا فرم خالی نشان داده نشود.
       if (task?.assignee_id && !list.some((e) => e.id === task.assignee_id)) {
         list.push({ id: task.assignee_id, full_name: task.assignee?.full_name || "مسئول فعلی" });
       }
       setEmployees(list);
+      if (needCustomerList) setCustomers(customersResult?.data || []);
     })();
     return () => {
       active = false;
     };
-  }, [open, employee?.id, task]);
+  }, [open, employee?.id, task, customerId]);
+
+  const needsCustomerChoice = !isEdit && !customerId;
+  const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
+  const effectiveCustomerId = customerId || selectedCustomerId;
+  const effectiveCustomerName =
+    customerName ||
+    (selectedCustomer
+      ? `${selectedCustomer.first_name || ""} ${selectedCustomer.last_name || ""}`.trim()
+      : "");
 
   if (!open) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (needsCustomerChoice && !selectedCustomerId) {
+      setError("مشتری را انتخاب کنید");
+      return;
+    }
     if (!subject.trim()) {
       setError("موضوع وظیفه را وارد کنید");
       return;
@@ -109,7 +139,7 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         .from("tasks")
         .insert([
           {
-            customer_id: customerId,
+            customer_id: effectiveCustomerId,
             subject: subject.trim(),
             assignee_id: assigneeId,
             created_by: employee?.id || null,
@@ -126,7 +156,7 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         await supabase.from("notifications").insert([
           {
             employee_id: assigneeId,
-            message: `📌 وظیفه جدید برای مشتری ${customerName}: ${subject.trim()}`,
+            message: `📌 وظیفه جدید برای مشتری ${effectiveCustomerName}: ${subject.trim()}`,
           },
         ]);
       }
@@ -192,9 +222,33 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         </div>
 
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
-          <p className="text-sm text-muted-foreground">
-            مشتری: <span className="font-medium text-foreground">{customerName}</span>
-          </p>
+          {needsCustomerChoice ? (
+            <div className="space-y-1.5">
+              <Label>مشتری</Label>
+              <Select value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="مشتری را انتخاب کنید" />
+                </SelectTrigger>
+                <SelectContent>
+                  {customers.length === 0 && (
+                    <p className="px-2 py-3 text-xs text-muted-foreground">
+                      مشتری‌ای ثبت نشده است.
+                    </p>
+                  )}
+                  {customers.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.first_name} {c.last_name}
+                      {c.project_name ? ` — ${c.project_name}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              مشتری: <span className="font-medium text-foreground">{customerName}</span>
+            </p>
+          )}
 
           {isEdit && !canEdit && (
             <p className="text-xs text-destructive">

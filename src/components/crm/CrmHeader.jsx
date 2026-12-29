@@ -1,16 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { PanelRight, Search, Bell, X, User as UserIcon, Loader2 } from "lucide-react";
+import { PanelRight, Search, X, User as UserIcon, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useNotifications } from "@/lib/NotificationsContext";
 import { supabase } from "@/lib/supabaseClient";
 import { Image } from "@/components/ui/image";
+import QuickCreateMenu from "@/components/crm/QuickCreateMenu";
 
 const LOGO = "https://evantechco.com/wp-content/uploads/2022/05/logo.webp";
 
 export default function CrmHeader({ dashboardOpen, onToggleDashboard }) {
   const navigate = useNavigate();
-  const { unreadCount } = useNotifications();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -146,18 +145,9 @@ export default function CrmHeader({ dashboardOpen, onToggleDashboard }) {
             )}
           </div>
 
-          {/* چپ: اعلان‌ها، جستجو (فقط در حالت بسته) */}
+          {/* چپ: دکمه ایجاد جدید، جستجو (فقط در حالت بسته) */}
           <div className="flex items-center gap-2 text-[#201F1E]/70 shrink-0">
-            <button
-              onClick={() => navigate("/notifications")}
-              className="relative w-10 h-10 rounded-full border border-white/70 bg-white/55 backdrop-blur-md shadow-[0_12px_30px_-22px_rgba(32,31,30,0.55)] hover:bg-white/85 grid place-items-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFCF68]"
-              aria-label="اعلان‌ها"
-            >
-              <Bell className="w-[18px] h-[18px]" />
-              {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#FFCF68] ring-2 ring-white" />
-              )}
-            </button>
+            <QuickCreateMenu />
             {!dashboardOpen && (
               <button
                 onClick={() => setSearchOpen(true)}

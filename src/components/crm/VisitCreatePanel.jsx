@@ -47,7 +47,7 @@ export default function VisitCreatePanel({
   useEffect(() => {
     if (!open) return;
     setTargetType("customer");
-    setTargetCustomerId(customerId);
+    setTargetCustomerId(customerId || "");
     setProject(projectName || "");
     setVisitDate(null);
     setTimeStr("10:00");
@@ -103,6 +103,14 @@ export default function VisitCreatePanel({
     if (!timeStr) return setError("ساعت بازدید را وارد کنید");
     if (!assigneeId) return setError("کارشناس را انتخاب کنید");
 
+    // در حالت پروژه، قرار باید به یک مشتری (صاحب پروژه) وصل شود.
+    const hostCustomerId =
+      targetType === "customer"
+        ? targetCustomerId
+        : customerId ||
+          customers.find((c) => (c.project_name || "").trim() === project)?.id;
+    if (!hostCustomerId) return setError("مشتری مرتبط با این پروژه پیدا نشد");
+
     const [h, m] = timeStr.split(":").map(Number);
     const when = new Date(visitDate);
     when.setHours(h || 0, m || 0, 0, 0);
@@ -114,8 +122,8 @@ export default function VisitCreatePanel({
         .from("visits")
         .insert([
           {
-            // در حالت پروژه، قرار روی تایم‌لاین همین مشتری ثبت می‌شود
-            customer_id: targetType === "customer" ? targetCustomerId : customerId,
+            // در حالت پروژه، قرار روی تایم‌لاین مشتری صاحب پروژه ثبت می‌شود
+            customer_id: hostCustomerId,
             target_type: targetType,
             project_name: targetType === "project" ? project : null,
             project_location: targetType === "project" ? selectedProject?.location || null : null,
@@ -220,7 +228,7 @@ export default function VisitCreatePanel({
             </div>
 
             {targetType === "customer" ? (
-              <Select value={targetCustomerId} onValueChange={setTargetCustomerId}>
+              <Select value={targetCustomerId || ""} onValueChange={setTargetCustomerId}>
                 <SelectTrigger className="h-10">
                   <SelectValue placeholder="مشتری را انتخاب کنید" />
                 </SelectTrigger>

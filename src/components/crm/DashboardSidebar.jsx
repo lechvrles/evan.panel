@@ -13,10 +13,12 @@ import {
   ChevronDown,
   ShieldCheck,
   PhoneCall,
+  Bell,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { roleLabel } from "@/lib/roles";
 import { useAuth } from "@/lib/AuthContext";
+import { useNotifications } from "@/lib/NotificationsContext";
 import { Image } from "@/components/ui/image";
 import {
   DropdownMenu,
@@ -32,7 +34,10 @@ const baseNavStructure = [
     type: "section",
     label: "اصلی",
     icon: LayoutGrid,
-    items: [{ to: "/", label: "خانه", icon: HomeIcon, end: true }],
+    items: [
+      { to: "/", label: "خانه", icon: HomeIcon, end: true },
+      { to: "/notifications", label: "اعلان‌ها", icon: Bell },
+    ],
   },
   {
     type: "section",
@@ -59,6 +64,7 @@ function isPathActive(to, end, pathname) {
 export default function DashboardSidebar({ open, onClose }) {
   const navigate = useNavigate();
   const { employee: current, logout } = useAuth();
+  const { unreadCount } = useNotifications();
   const location = useLocation();
   const navStructure = [
     ...baseNavStructure,
@@ -172,19 +178,38 @@ export default function DashboardSidebar({ open, onClose }) {
                     isOpen ? "max-h-96 mt-1 space-y-0.5" : "max-h-0"
                   )}
                 >
-                  {entry.items.map((item) => (
-                    <NavLink
-                      key={item.to}
-                      to={item.to}
-                      end={item.end}
-                      tabIndex={isOpen ? undefined : -1}
-                      className={({ isActive }) =>
-                        cn(linkClass(isActive), "pr-9 pl-3.5")
-                      }
-                    >
-                      {item.label}
-                    </NavLink>
-                  ))}
+                  {entry.items.map((item) => {
+                    const ItemIcon = item.icon;
+                    const showBadge = item.to === "/notifications" && unreadCount > 0;
+                    const badgeText =
+                      unreadCount > 99
+                        ? "+۹۹"
+                        : unreadCount.toLocaleString("fa-IR");
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        tabIndex={isOpen ? undefined : -1}
+                        className={({ isActive }) =>
+                          cn(linkClass(isActive), "pr-9 pl-3.5")
+                        }
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          {ItemIcon && <ItemIcon className="w-4 h-4 shrink-0" />}
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {showBadge && (
+                          <span
+                            className="ms-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FFCF68] text-[#201F1E] text-[11px] font-bold grid place-items-center shadow-[0_6px_14px_-8px_rgba(32,31,30,0.55)] ring-1 ring-white/70"
+                            aria-label={`${badgeText} اعلان خوانده‌نشده`}
+                          >
+                            {badgeText}
+                          </span>
+                        )}
+                      </NavLink>
+                    );
+                  })}
                 </div>
               </div>
             );

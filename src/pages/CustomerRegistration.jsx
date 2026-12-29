@@ -34,7 +34,11 @@ const stripToPersian = (value) => value.replace(/[^\u0600-\u06FF\s\u200C]/g, "")
 const stripToDigits = (value) => value.replace(/\D/g, "").slice(0, 11);
 const stripToEmailChars = (value) => value.replace(EMAIL_CHARS_REGEX, "");
 
-export default function CustomerRegistration() {
+export default function CustomerRegistration({
+  embedded = false,
+  onClose,
+  onSaved,
+}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { employee } = useAuth();
@@ -128,7 +132,11 @@ export default function CustomerRegistration() {
         }
       }
       setSuccess(true);
-      setTimeout(() => navigate("/"), 1400);
+      if (embedded) {
+        setTimeout(() => onSaved?.(), 1200);
+      } else {
+        setTimeout(() => navigate("/"), 1400);
+      }
     } catch (err) {
       setError(err.message || "ثبت مشتری ناموفق بود");
     } finally {
@@ -137,7 +145,7 @@ export default function CustomerRegistration() {
   };
   if (success) {
     return (
-      <div className="max-w-xl mx-auto py-20 text-center">
+      <div className={`max-w-xl mx-auto ${embedded ? "py-14" : "py-20"} text-center`}>
         <div className="w-16 h-16 rounded-full bg-emerald-100 grid place-items-center mx-auto mb-5">
           <CheckCircle2 className="w-8 h-8 text-emerald-600" />
         </div>
@@ -150,7 +158,7 @@ export default function CustomerRegistration() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className={embedded ? "" : "max-w-3xl mx-auto"}>
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         {/* مرحله ۱ — اطلاعات شخصی */}
         <section className="rounded-[28px] bg-card border border-border overflow-hidden shadow-sm">
@@ -304,7 +312,7 @@ export default function CustomerRegistration() {
           <Button
             type="button"
             variant="destructive"
-            onClick={() => navigate("/")}
+            onClick={() => (embedded ? onClose?.() : navigate("/"))}
             disabled={saving}
           >
             انصراف
