@@ -21,9 +21,9 @@ import ProformaInvoicePanel from "./ProformaInvoicePanel";
 import { toast } from "@/components/ui/use-toast";
 
 const MENU_ITEMS = [
-  { id: "customer", label: "ثبت مشتری جدید", icon: UserPlus },
+  { id: "customer", label: "ثبت مشتری", icon: UserPlus },
   { id: "project", label: "ثبت پروژه", icon: FolderPlus },
-  { id: "task", label: "ثبت وظیفه جدید", icon: ListTodo },
+  { id: "task", label: "ثبت وظیفه", icon: ListTodo },
   { id: "visit", label: "ثبت قرار بازدید", icon: CalendarPlus },
   { id: "proforma", label: "ثبت پیش فاکتور", icon: Receipt },
 ];
