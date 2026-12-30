@@ -6,6 +6,7 @@ import {
   FolderPlus,
   ListTodo,
   CalendarPlus,
+  Receipt,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -16,6 +17,7 @@ import {
 import TaskCreatePanel from "./TaskCreatePanel";
 import VisitCreatePanel from "./VisitCreatePanel";
 import ProjectFileCreatePanel from "./ProjectFileCreatePanel";
+import ProformaInvoicePanel from "./ProformaInvoicePanel";
 import { toast } from "@/components/ui/use-toast";
 
 const MENU_ITEMS = [
@@ -23,6 +25,7 @@ const MENU_ITEMS = [
   { id: "project", label: "ثبت پروژه", icon: FolderPlus },
   { id: "task", label: "ثبت وظیفه جدید", icon: ListTodo },
   { id: "visit", label: "ثبت قرار بازدید", icon: CalendarPlus },
+  { id: "proforma", label: "ثبت پیش فاکتور", icon: Receipt },
 ];
 
 function notifyDataChanged() {
@@ -113,6 +116,10 @@ export default function QuickCreateMenu() {
         open={activeModal === "visit"}
         onClose={close}
         onSaved={handleVisitSaved}
+      />
+      <ProformaInvoicePanel
+        open={activeModal === "proforma"}
+        onClose={close}
       />
     </>
   );

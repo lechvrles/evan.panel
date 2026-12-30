@@ -21,6 +21,7 @@ import {
   CalendarCheck,
   MapPin,
   RefreshCw,
+  Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -142,7 +143,15 @@ function formatTime(iso) {
   }).format(new Date(iso));
 }
 
-export default function CallTimeline({ customerId, customerName, refreshKey, onAddReport, onAddTask, onAddVisit }) {
+export default function CallTimeline({
+  customerId,
+  customerName,
+  refreshKey,
+  onAddReport,
+  onAddTask,
+  onAddVisit,
+  onAddProforma,
+}) {
   const { employee } = useAuth();
   const mentionEmployees = useMentionEmployees();
   const [feed, setFeed] = useState(null);
@@ -909,6 +918,15 @@ export default function CallTimeline({ customerId, customerName, refreshKey, onA
             title="ثبت گزارش تماس"
           >
             <ClipboardEdit className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onAddProforma?.()}
+            className="w-9 h-9 rounded-full bg-sky-600 text-white grid place-items-center hover:opacity-90 active:scale-95 transition-all shrink-0"
+            aria-label="ثبت پیش فاکتور"
+            title="ثبت پیش فاکتور"
+          >
+            <Receipt className="w-4 h-4" />
           </button>
         </form>
       </div>

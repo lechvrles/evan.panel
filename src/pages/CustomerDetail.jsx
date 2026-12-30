@@ -23,6 +23,7 @@ import CustomerTags from "@/components/crm/CustomerTags";
 import TaskCreatePanel from "@/components/crm/TaskCreatePanel";
 import CallButton from "@/components/crm/CallButton";
 import VisitCreatePanel from "@/components/crm/VisitCreatePanel";
+import ProformaInvoicePanel from "@/components/crm/ProformaInvoicePanel";
 import MentionText from "@/components/crm/MentionText";
 import { useMentionEmployees } from "@/lib/mentionEmployees";
 
@@ -37,6 +38,7 @@ export default function CustomerDetail() {
   const [visitOpen, setVisitOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
+  const [proformaOpen, setProformaOpen] = useState(false);
   const [reportAutoStartIso, setReportAutoStartIso] = useState(null);
   const [reportInitialAudio, setReportInitialAudio] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -238,6 +240,7 @@ export default function CustomerDetail() {
             onAddReport={(startTs) => openReport(startTs)}
             onAddTask={() => setTaskOpen(true)}
             onAddVisit={() => setVisitOpen(true)}
+            onAddProforma={() => setProformaOpen(true)}
           />
         </div>
       </div>
@@ -264,6 +267,15 @@ export default function CustomerDetail() {
         customerId={id}
         customerName={fullName}
         projectName={customer.project_name}
+      />
+      <ProformaInvoicePanel
+        open={proformaOpen}
+        onClose={() => setProformaOpen(false)}
+        customerId={id}
+        customerName={fullName}
+        customerPhone={customer.phone}
+        projectName={customer.project_name}
+        projectLocation={customer.project_location}
       />
     </div>
   );
