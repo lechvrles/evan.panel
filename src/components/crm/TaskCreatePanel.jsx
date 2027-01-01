@@ -13,8 +13,18 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import JalaliDatePicker from "./JalaliDatePicker";
+import { isMissingSchemaError } from "@/lib/projectOptions";
 
-export default function TaskCreatePanel({ open, onClose, onSaved, customerId, customerName, task = null }) {
+export default function TaskCreatePanel({
+  open,
+  onClose,
+  onSaved,
+  customerId,
+  customerName,
+  projectFileId = null,
+  projectName = "",
+  task = null,
+}) {
   const { employee, session } = useAuth();
   const isEdit = Boolean(task?.id);
   // ویرایش فقط برای ادمین و سازندهٔ وظیفه است (بررسی نهایی سمت سرور در /api/task-update).
@@ -40,8 +50,8 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
     setCustomers([]);
     let active = true;
     (async () => {
-      // در حالت ایجاد از داشبورد مشتری از قبل انتخاب نشده؛ لیست مشتری‌ها را می‌گیریم.
-      const needCustomerList = !task && !customerId;
+      // در حالت ایجاد از داشبورد مشتری یا پروژه از قبل انتخاب نشده؛ لیست مشتری‌ها را می‌گیریم.
+      const needCustomerList = !task && !customerId && !projectFileId;
       const [employeesResult, customersResult] = await Promise.all([
         supabase
           .from("employees")
@@ -68,11 +78,11 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
     return () => {
       active = false;
     };
-  }, [open, employee?.id, task, customerId]);
+  }, [open, employee?.id, task, customerId, projectFileId]);
 
-  const needsCustomerChoice = !isEdit && !customerId;
+  const needsCustomerChoice = !isEdit && !customerId && !projectFileId;
   const selectedCustomer = customers.find((c) => c.id === selectedCustomerId);
-  const effectiveCustomerId = customerId || selectedCustomerId;
+  const effectiveCustomerId = customerId || selectedCustomerId || null;
   const effectiveCustomerName =
     customerName ||
     (selectedCustomer
@@ -135,28 +145,53 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
         return;
       }
 
-      const { data: createdTask, error: insertError } = await supabase
+      const baseTaskRow = {
+        customer_id: effectiveCustomerId,
+        subject: subject.trim(),
+        assignee_id: assigneeId,
+        created_by: employee?.id || null,
+        due_date: due,
+        note: note.trim() || null,
+      };
+      const fullTaskRow = projectFileId
+        ? { ...baseTaskRow, project_file_id: projectFileId }
+        : baseTaskRow;
+
+      let createdTask;
+      const { data: insertedTask, error: insertError } = await supabase
         .from("tasks")
-        .insert([
-          {
-            customer_id: effectiveCustomerId,
-            subject: subject.trim(),
-            assignee_id: assigneeId,
-            created_by: employee?.id || null,
-            due_date: due,
-            note: note.trim() || null,
-          },
-        ])
+        .insert([fullTaskRow])
         .select("id")
         .single();
-      if (insertError) throw insertError;
+      if (insertError) {
+        if (projectFileId && isMissingSchemaError(insertError) && effectiveCustomerId) {
+          const { data: fallbackTask, error: fallbackError } = await supabase
+            .from("tasks")
+            .insert([baseTaskRow])
+            .select("id")
+            .single();
+          if (fallbackError) throw fallbackError;
+          createdTask = fallbackTask;
+        } else if (projectFileId && isMissingSchemaError(insertError)) {
+          throw new Error(
+            "برای ثبت وظیفه اختصاصی پروژه، ابتدا فایل SQL مهاجرت پروژه را در Supabase اجرا کنید."
+          );
+        } else {
+          throw insertError;
+        }
+      } else {
+        createdTask = insertedTask;
+      }
 
       // اعلان برای کاربر مسئول (اگر خودش نیست)
       if (assigneeId !== employee?.id) {
+        const targetLabel = projectFileId
+          ? `پروژه ${projectName}`
+          : `مشتری ${effectiveCustomerName}`;
         await supabase.from("notifications").insert([
           {
             employee_id: assigneeId,
-            message: `📌 وظیفه جدید برای مشتری ${effectiveCustomerName}: ${subject.trim()}`,
+            message: `📌 وظیفه جدید برای ${targetLabel}: ${subject.trim()}`,
           },
         ]);
       }
@@ -244,6 +279,10 @@ export default function TaskCreatePanel({ open, onClose, onSaved, customerId, cu
                 </SelectContent>
               </Select>
             </div>
+          ) : projectFileId ? (
+            <p className="text-sm text-muted-foreground">
+              پروژه: <span className="font-medium text-foreground">{projectName}</span>
+            </p>
           ) : (
             <p className="text-sm text-muted-foreground">
               مشتری: <span className="font-medium text-foreground">{customerName}</span>

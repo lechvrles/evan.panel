@@ -16,6 +16,7 @@ import JalaliDatePicker, { formatJalali } from "./JalaliDatePicker";
 import { cn } from "@/lib/utils";
 import { sendSmsRequest, visitSmsWarning } from "@/lib/smsClient";
 import { toast } from "@/components/ui/use-toast";
+import { isMissingSchemaError } from "@/lib/projectOptions";
 
 const TARGETS = [
   { id: "customer", label: "مشتری" },
@@ -26,15 +27,19 @@ export default function VisitCreatePanel({
   open,
   onClose,
   onSaved,
+  initialTargetType = "customer",
   customerId,
   customerName,
+  projectFileId,
   projectName,
+  projectLocation,
 }) {
   const { employee } = useAuth();
   const [employees, setEmployees] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [projectFiles, setProjectFiles] = useState([]);
 
-  const [targetType, setTargetType] = useState("customer");
+  const [targetType, setTargetType] = useState(initialTargetType);
   const [targetCustomerId, setTargetCustomerId] = useState(customerId);
   const [project, setProject] = useState("");
   const [visitDate, setVisitDate] = useState(null);
@@ -46,9 +51,9 @@ export default function VisitCreatePanel({
 
   useEffect(() => {
     if (!open) return;
-    setTargetType("customer");
+    setTargetType(initialTargetType === "project" ? "project" : "customer");
     setTargetCustomerId(customerId || "");
-    setProject(projectName || "");
+    setProject((projectName || "").trim());
     setVisitDate(null);
     setTimeStr("10:00");
     setAssigneeId(employee?.id || "");
@@ -57,7 +62,7 @@ export default function VisitCreatePanel({
 
     let active = true;
     (async () => {
-      const [{ data: emps }, { data: custs }] = await Promise.all([
+      const [{ data: emps }, { data: custs }, projRes] = await Promise.all([
         supabase
           .from("employees")
           .select("id, full_name, position, status, phone")
@@ -67,25 +72,47 @@ export default function VisitCreatePanel({
           .select("id, first_name, last_name, project_name, project_location")
           .order("created_at", { ascending: false })
           .limit(500),
+        supabase
+          .from("project_files")
+          .select("id, name, location")
+          .order("created_at", { ascending: false })
+          .limit(500),
       ]);
       if (!active) return;
       setEmployees((emps || []).filter((e) => e.status !== "inactive"));
       setCustomers(custs || []);
+      setProjectFiles(projRes.error ? [] : projRes.data || []);
     })();
     return () => {
       active = false;
     };
-  }, [open, customerId, projectName, employee?.id]);
+  }, [open, initialTargetType, customerId, projectName, employee?.id]);
 
-  // پروژه‌های یکتا از روی جدول مشتری‌ها
+  // تجمیع پروژه‌های جدول project_files و جدول مشتری‌ها
   const projects = useMemo(() => {
     const map = new Map();
+    projectFiles.forEach((p) => {
+      const name = (p.name || "").trim();
+      if (name && !map.has(name)) {
+        map.set(name, { id: p.id, name, location: (p.location || "").trim() });
+      }
+    });
     customers.forEach((c) => {
       const name = (c.project_name || "").trim();
-      if (name && !map.has(name)) map.set(name, c.project_location || "");
+      if (name && !map.has(name)) {
+        map.set(name, { id: null, name, location: (c.project_location || "").trim() });
+      }
     });
-    return [...map.entries()].map(([name, location]) => ({ name, location }));
-  }, [customers]);
+    const initial = (projectName || "").trim();
+    if (initial && !map.has(initial)) {
+      map.set(initial, {
+        id: projectFileId || null,
+        name: initial,
+        location: (projectLocation || "").trim(),
+      });
+    }
+    return [...map.values()];
+  }, [projectFiles, customers, projectFileId, projectName, projectLocation]);
 
   if (!open) return null;
 
@@ -103,13 +130,23 @@ export default function VisitCreatePanel({
     if (!timeStr) return setError("ساعت بازدید را وارد کنید");
     if (!assigneeId) return setError("کارشناس را انتخاب کنید");
 
-    // در حالت پروژه، قرار باید به یک مشتری (صاحب پروژه) وصل شود.
+    const selectedProject = projects.find((p) => p.name === project);
+    const resolvedProjectFileId =
+      targetType === "project" ? selectedProject?.id || projectFileId || null : null;
+
+    // در حالت پروژه، در صورت وجود مشتری مرتبط به آن متصل می‌شود؛ وگرنه فقط با project_file_id ثبت می‌شود.
     const hostCustomerId =
       targetType === "customer"
         ? targetCustomerId
         : customerId ||
-          customers.find((c) => (c.project_name || "").trim() === project)?.id;
-    if (!hostCustomerId) return setError("مشتری مرتبط با این پروژه پیدا نشد");
+          customers.find((c) => (c.project_name || "").trim() === project)?.id ||
+          null;
+    if (targetType === "customer" && !hostCustomerId) {
+      return setError("مشتری را انتخاب کنید");
+    }
+    if (targetType === "project" && !hostCustomerId && !resolvedProjectFileId) {
+      return setError("مشتری مرتبط با این پروژه پیدا نشد");
+    }
 
     const [h, m] = timeStr.split(":").map(Number);
     const when = new Date(visitDate);
@@ -117,25 +154,42 @@ export default function VisitCreatePanel({
 
     setSaving(true);
     try {
-      const selectedProject = projects.find((p) => p.name === project);
-      const { data: createdVisit, error: insertError } = await supabase
+      const baseVisitRow = {
+        customer_id: hostCustomerId,
+        target_type: targetType,
+        project_name: targetType === "project" ? project : null,
+        project_location: targetType === "project" ? selectedProject?.location || null : null,
+        visit_at: when.toISOString(),
+        assignee_id: assigneeId,
+        created_by: employee?.id || null,
+        note: note.trim() || null,
+      };
+      const fullVisitRow = resolvedProjectFileId
+        ? { ...baseVisitRow, project_file_id: resolvedProjectFileId }
+        : baseVisitRow;
+
+      let createdVisit;
+      const { data: insertedVisit, error: insertError } = await supabase
         .from("visits")
-        .insert([
-          {
-            // در حالت پروژه، قرار روی تایم‌لاین مشتری صاحب پروژه ثبت می‌شود
-            customer_id: hostCustomerId,
-            target_type: targetType,
-            project_name: targetType === "project" ? project : null,
-            project_location: targetType === "project" ? selectedProject?.location || null : null,
-            visit_at: when.toISOString(),
-            assignee_id: assigneeId,
-            created_by: employee?.id || null,
-            note: note.trim() || null,
-          },
-        ])
+        .insert([fullVisitRow])
         .select("id")
         .single();
-      if (insertError) throw insertError;
+
+      if (insertError) {
+        if (resolvedProjectFileId && isMissingSchemaError(insertError) && hostCustomerId) {
+          const { data: fallbackVisit, error: fallbackError } = await supabase
+            .from("visits")
+            .insert([baseVisitRow])
+            .select("id")
+            .single();
+          if (fallbackError) throw fallbackError;
+          createdVisit = fallbackVisit;
+        } else {
+          throw insertError;
+        }
+      } else {
+        createdVisit = insertedVisit;
+      }
 
       if (assigneeId !== employee?.id) {
         const label =

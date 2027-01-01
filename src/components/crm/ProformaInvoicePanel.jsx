@@ -51,9 +51,11 @@ function buildProformaUrl({ targetType, customer, project, expert }) {
 export default function ProformaInvoicePanel({
   open,
   onClose,
+  initialTargetType = "customer",
   customerId,
   customerName,
   customerPhone,
+  projectId,
   projectName,
   projectLocation,
 }) {
@@ -63,7 +65,7 @@ export default function ProformaInvoicePanel({
   const [projectFiles, setProjectFiles] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
 
-  const [targetType, setTargetType] = useState("customer");
+  const [targetType, setTargetType] = useState(initialTargetType);
   const [selectedCustomerId, setSelectedCustomerId] = useState(customerId || "");
   const [selectedProjectName, setSelectedProjectName] = useState(projectName || "");
   const [selectedExpertId, setSelectedExpertId] = useState(employee?.id || "");
@@ -72,7 +74,7 @@ export default function ProformaInvoicePanel({
   useEffect(() => {
     if (!open) return;
 
-    setTargetType("customer");
+    setTargetType(initialTargetType === "project" ? "project" : "customer");
     setSelectedCustomerId(customerId || "");
     setSelectedProjectName((projectName || "").trim());
     setSelectedExpertId(employee?.id || "");
@@ -116,7 +118,7 @@ export default function ProformaInvoicePanel({
     return () => {
       active = false;
     };
-  }, [open, customerId, projectName, employee?.id]);
+  }, [open, initialTargetType, customerId, projectName, employee?.id]);
 
   // بستن مدال با کلید Escape
   useEffect(() => {
@@ -170,14 +172,14 @@ export default function ProformaInvoicePanel({
     const initialProject = (projectName || "").trim();
     if (initialProject && !map.has(initialProject)) {
       map.set(initialProject, {
-        id: null,
+        id: projectId || null,
         name: initialProject,
         location: (projectLocation || "").trim(),
       });
     }
 
     return [...map.values()];
-  }, [projectFiles, customers, projectName, projectLocation]);
+  }, [projectFiles, customers, projectId, projectName, projectLocation]);
 
   const selectedCustomer = useMemo(
     () => customerOptions.find((c) => String(c.id) === String(selectedCustomerId)) || null,

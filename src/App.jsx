@@ -18,6 +18,9 @@ import Employees from '@/pages/Employees';
 import { NotificationsProvider } from '@/lib/NotificationsContext';
 import Notifications from '@/pages/Notifications';
 import CallHistory from '@/pages/CallHistory';
+import ProjectsPage from '@/pages/ProjectsPage';
+import ProjectDetail from '@/pages/ProjectDetail';
+import ProjectEdit from '@/pages/ProjectEdit';
 // Add page imports here
 
 function App() {
@@ -36,6 +39,9 @@ function App() {
                 <Route path="/customers/register" element={<CustomerRegistration />} />
                 <Route path="/customers/:id/edit" element={<CustomerEdit />} />
                 <Route path="/customers/:id" element={<CustomerDetail />} />
+                <Route path="/projects" element={<ProjectsPage />} />
+                <Route path="/projects/:id/edit" element={<ProjectEdit />} />
+                <Route path="/projects/:id" element={<ProjectDetail />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/employees" element={<Employees />} />
                 <Route path="/notifications" element={<Notifications />} />

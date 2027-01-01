@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   ShieldCheck,
   PhoneCall,
+  FolderKanban,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { roleLabel } from "@/lib/roles";
@@ -42,6 +43,7 @@ const baseNavStructure = [
     icon: Users,
     items: [
       { to: "/customers", label: "لیست مشتریان", icon: ListIcon, end: true },
+      { to: "/projects", label: "لیست پروژه‌ها", icon: FolderKanban },
     ],
   },
   {

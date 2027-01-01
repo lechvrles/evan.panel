@@ -28,6 +28,9 @@
 | `/customers/register` | `src/pages/CustomerRegistration.jsx` | ثبت مشتری جدید |
 | `/customers/:id` | `src/pages/CustomerDetail.jsx` | جزئیات یک مشتری |
 | `/customers/:id/edit` | `src/pages/CustomerEdit.jsx` | ویرایش مشتری |
+| `/projects` | `src/pages/ProjectsPage.jsx` | لیست پروژه‌ها (زیر بخش پرونده مشتریان) |
+| `/projects/:id` | `src/pages/ProjectDetail.jsx` | جزئیات و تایم‌لاین کامل یک پروژه |
+| `/projects/:id/edit` | `src/pages/ProjectEdit.jsx` | ویرایش فیلدها، اعضای مرتبط و حذف پروژه |
 | `/profile` | `src/pages/Profile.jsx` | پروفایل کاربر |
 | `/employees` | `src/pages/Employees.jsx` | مدیریت کارمندها |
 | `/notifications` | `src/pages/Notifications.jsx` | اعلان‌ها |
@@ -73,9 +76,14 @@
 | `CrmHeader.jsx` | هدر بالای صفحات |
 | `EmployeeAuth.jsx` | محافظ مسیرها — دسترسی فقط برای کارمندهای تاییدشده |
 | `CustomerList.jsx` / `HomeCustomerList.jsx` | لیست مشتری‌ها (داخل صفحه لیست و صفحه اصلی) |
+| `ProjectList.jsx` | جدول طبقه‌بندی‌شده لیست پروژه‌ها با فیلتر کشویی مرحله ساخت |
+| `ProjectFileCreatePanel.jsx` | پنل ثبت پروژه جدید (نام، موقعیت، مرحله ساخت، نوع، متراژ، توضیحات و افراد مرتبط) |
+| `ProjectTimeline.jsx` | تایم‌لاین کامل پروژه (چت داخلی، فایل‌ها، وظایف، قرار بازدید و پیش‌فاکتور) |
+| `ProjectTags.jsx` | مدیریت برچسب‌های پروژه (متصل به جدول مشترک برچسب‌ها) |
+| `ProformaInvoicePanel.jsx` | پنجره «ثبت پیش فاکتور» و انتقال به سامانه پیش‌فاکتور |
 | `ProfileBar.jsx` | نوار پروفایل کاربر |
 | `CallReportPanel.jsx` | پنل گزارش تماس |
-| `CallTimeline.jsx` | تایم‌لاین تماس‌ها |
+| `CallTimeline.jsx` | تایم‌لاین تماس‌ها و چت مشتری |
 
 ---
 

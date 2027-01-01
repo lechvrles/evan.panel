@@ -9,6 +9,7 @@ import {
   User as UserIcon,
   UserPlus,
   Check,
+  Ruler,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/lib/AuthContext";
@@ -23,19 +24,13 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 import { sendSmsRequest } from "@/lib/smsClient";
+import {
+  CONSTRUCTION_STAGES,
+  PROJECT_TYPES,
+  isMissingSchemaError,
+} from "@/lib/projectOptions";
 
-export const CONSTRUCTION_STAGES = [
-  "طراحی و نقشه",
-  "اخذ مجوز",
-  "تخریب و گودبرداری",
-  "فونداسیون",
-  "اسکلت",
-  "سفت‌کاری",
-  "تأسیسات",
-  "نازک‌کاری",
-  "نما",
-  "تکمیل و تحویل",
-];
+export { CONSTRUCTION_STAGES };
 
 const PERSIAN_NAME_REGEX = /^[\u0600-\u06FF\s\u200C]+$/;
 const stripToPersian = (v) => v.replace(/[^\u0600-\u06FF\s\u200C]/g, "");
@@ -50,6 +45,9 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [stage, setStage] = useState("");
+  const [projectType, setProjectType] = useState("");
+  const [areaSqm, setAreaSqm] = useState("");
+  const [description, setDescription] = useState("");
   const [members, setMembers] = useState([]); // [{ id, first_name, last_name, phone }]
 
   const [query, setQuery] = useState("");
@@ -69,6 +67,9 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
     setName("");
     setLocation("");
     setStage("");
+    setProjectType("");
+    setAreaSqm("");
+    setDescription("");
     setMembers([]);
     setQuery("");
     setResults([]);
@@ -195,23 +196,51 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
     if (!location.trim()) return setError("موقعیت مکانی را وارد کنید");
     if (!stage) return setError("مرحله ساخت را انتخاب کنید");
 
+    const parsedArea =
+      areaSqm.trim() === "" ? null : Number(areaSqm.replace(/,/g, "").trim());
+    if (parsedArea !== null && (!Number.isFinite(parsedArea) || parsedArea < 0)) {
+      return setError("متراژ باید یک عدد معتبر باشد");
+    }
+
     setSaving(true);
     try {
-      const { data: file, error: insertError } = await supabase
+      const baseRow = {
+        name: name.trim(),
+        location: location.trim(),
+        construction_stage: stage,
+        created_by: employee?.id || null,
+      };
+      const fullRow = {
+        ...baseRow,
+        project_type: projectType || null,
+        area_sqm: parsedArea,
+        description: description.trim() || null,
+      };
+
+      let file;
+      const { data: createdFile, error: insertError } = await supabase
         .from("project_files")
-        .insert([
-          {
-            name: name.trim(),
-            location: location.trim(),
-            construction_stage: stage,
-            created_by: employee?.id || null,
-          },
-        ])
+        .insert([fullRow])
         .select("id")
         .single();
-      if (insertError) throw insertError;
 
-      if (members.length) {
+      if (insertError) {
+        if (isMissingSchemaError(insertError)) {
+          const { data: fallbackFile, error: fallbackError } = await supabase
+            .from("project_files")
+            .insert([baseRow])
+            .select("id")
+            .single();
+          if (fallbackError) throw fallbackError;
+          file = fallbackFile;
+        } else {
+          throw insertError;
+        }
+      } else {
+        file = createdFile;
+      }
+
+      if (members.length && file?.id) {
         const { error: membersError } = await supabase
           .from("project_file_members")
           .insert(members.map((m) => ({ project_file_id: file.id, customer_id: m.id })));
@@ -299,6 +328,53 @@ export default function ProjectFileCreatePanel({ open, onClose, onSaved }) {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* نوع پروژه و متراژ */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label>نوع پروژه</Label>
+              <Select value={projectType} onValueChange={setProjectType}>
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="انتخاب نوع پروژه" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PROJECT_TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>متراژ (متر مربع)</Label>
+              <div className="relative">
+                <Ruler className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={areaSqm}
+                  onChange={(e) => setAreaSqm(e.target.value)}
+                  className="h-10 pr-9 tabular-nums"
+                  placeholder="مثلاً: ۴۵۰"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* توضیحات تکمیلی */}
+          <div className="space-y-1.5">
+            <Label>توضیحات تکمیلی</Label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              className="flex w-full rounded-xl border border-input bg-transparent px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              placeholder="مشخصات فنی یا یادداشت کوتاه پروژه…"
+            />
           </div>
 
           {/* افراد مرتبط */}
