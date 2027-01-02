@@ -16,6 +16,9 @@ import taskUpdate from "./api/task-update.js";
 import smsWelcome from "./api/sms/welcome.js";
 import smsVisit from "./api/sms/visit.js";
 import visitSmsReminders from "./api/visit-sms-reminders.js";
+import authLogin from "./api/auth-login.js";
+import dbQuery from "./api/db-query.js";
+import storageUpload, { UPLOADS_DIR } from "./api/storage-upload.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -43,14 +46,18 @@ for (const dir of envDirs) {
 // Names only, never the values: this line is what tells us which source worked.
 console.log(`[env] files read: ${envLoaded.length ? envLoaded.join(" | ") : "NONE"}`);
 console.log(
-  `[env] ${["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_URL", "VITE_SUPABASE_URL"]
+  `[env] ${["DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD", "AUTH_SECRET"]
     .map((key) => `${key}=${process.env[key] ? "set" : "MISSING"}`)
     .join("  ")}`
 );
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "20mb" }));
 
+app.post("/api/auth/login", authLogin);
+app.post("/api/db/query", dbQuery);
+app.post("/api/storage/upload", storageUpload);
+app.use("/uploads", express.static(UPLOADS_DIR));
 app.post("/api/create-employee", createEmployee);
 app.post("/api/delete-employee", deleteEmployee);
 app.post("/api/reset-employee-password", resetPassword);

@@ -1,92 +1,49 @@
-import { createClient } from "@supabase/supabase-js";
+// Local-DB replacement for the old Supabase service-role admin client.
+// getAdminClient() returns a client with the same .from()/.auth surface the
+// api/* handlers already use, backed by the cPanel MySQL database.
+import { getDbClient, verifyToken } from "./_db.js";
+
 export function getAdminClient() {
-  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) {
-    const missing = [];
-    if (!url) missing.push("SUPABASE_URL یا VITE_SUPABASE_URL");
-    if (!serviceKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
-    throw new Error(`متغیر محیطی تنظیم نشده است: ${missing.join("، ")}`);
+  return getDbClient();
+}
+
+function bearerToken(req) {
+  const authHeader = req.headers.authorization || "";
+  return authHeader.replace(/^Bearer\s+/i, "");
+}
+
+async function callerEmployee(req, admin) {
+  const token = bearerToken(req);
+  if (!token) {
+    throw Object.assign(new Error("توکن احراز هویت ارسال نشده است"), { status: 401 });
   }
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  const payload = verifyToken(token);
+  if (!payload) {
+    throw Object.assign(new Error("نشست نامعتبر است"), { status: 401 });
+  }
+  const { data: emp, error } = await admin
+    .from("employees")
+    .select("id, status, role, full_name")
+    .eq("id", payload.sub)
+    .single();
+  if (error || !emp) {
+    throw Object.assign(new Error("کارمند یافت نشد"), { status: 403 });
+  }
+  if (emp.status === "inactive") {
+    throw Object.assign(new Error("این حساب غیرفعال است"), { status: 403 });
+  }
+  return emp;
 }
 
 export async function requireAdmin(req, admin) {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
-  if (!token) {
-    const err = new Error("توکن احراز هویت ارسال نشده است");
-    err.status = 401;
-    throw err;
+  const emp = await callerEmployee(req, admin);
+  if (emp.role !== "admin") {
+    throw Object.assign(new Error("فقط ادمین به این بخش دسترسی دارد"), { status: 403 });
   }
-
-  const { data: userData, error: userError } = await admin.auth.getUser(token);
-  console.error(
-    `[auth] getUser failed: status=${userError?.status ?? "-"} name=${userError?.name ?? "-"} message=${userError?.message ?? "no user"}`
-  );
-  if (userError || !userData?.user) {
-    const err = new Error("نشست نامعتبر است");
-    err.status = 401;
-    throw err;
-  }
-
-  const { data: emp, error: empError } = await admin
-    .from("employees")
-    .select("id, role, status")
-    .eq("id", userData.user.id)
-    .single();
-
-  if (empError || !emp || emp.role !== "admin") {
-    const err = new Error("فقط ادمین به این بخش دسترسی دارد");
-    err.status = 403;
-    throw err;
-  }
-  if (emp.status === "inactive") {
-    const err = new Error("این حساب غیرفعال است");
-    err.status = 403;
-    throw err;
-  }
-
-  return { callerId: userData.user.id };
+  return { callerId: emp.id };
 }
 
 export async function requireEmployee(req, admin) {
-  const authHeader = req.headers.authorization || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
-  if (!token) {
-    const err = new Error("توکن احراز هویت ارسال نشده است");
-    err.status = 401;
-    throw err;
-  }
-
-  const { data: userData, error: userError } = await admin.auth.getUser(token);
-  console.error(
-    `[auth] getUser failed: status=${userError?.status ?? "-"} name=${userError?.name ?? "-"} message=${userError?.message ?? "no user"}`
-  );
-  if (userError || !userData?.user) {
-    const err = new Error("نشست نامعتبر است");
-    err.status = 401;
-    throw err;
-  }
-
-  const { data: emp, error: empError } = await admin
-    .from("employees")
-    .select("id, status, role, full_name")
-    .eq("id", userData.user.id)
-    .single();
-
-  if (empError || !emp) {
-    const err = new Error("کارمند یافت نشد");
-    err.status = 403;
-    throw err;
-  }
-  if (emp.status === "inactive") {
-    const err = new Error("این حساب غیرفعال است");
-    err.status = 403;
-    throw err;
-  }
-
-  return { callerId: userData.user.id, callerRole: emp.role, callerName: emp.full_name };
+  const emp = await callerEmployee(req, admin);
+  return { callerId: emp.id, callerRole: emp.role, callerName: emp.full_name };
 }

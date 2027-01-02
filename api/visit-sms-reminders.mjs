@@ -29,10 +29,10 @@ const DRY_RUN =
 
 async function run() {
   const missing = [];
-  if (!process.env.VITE_SUPABASE_URL && !process.env.SUPABASE_URL) {
-    missing.push("VITE_SUPABASE_URL یا SUPABASE_URL");
+  if (!process.env.DB_NAME) {
+    missing.push("DB_NAME");
   }
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!process.env.DB_USER || !process.env.DB_PASSWORD) missing.push("DB_USER و DB_PASSWORD");
   if (!DRY_RUN) {
     if (!getSmsCredentialMode()) {
       missing.push("MELIPAYAMAK_API_KEY یا MELIPAYAMAK_USERNAME/MELIPAYAMAK_PASSWORD");

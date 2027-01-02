@@ -119,8 +119,8 @@ async function sendDueReminders(admin, tasks, kind, flagColumn) {
 
 async function run() {
   const missing = [];
-  if (!process.env.VITE_SUPABASE_URL && !process.env.SUPABASE_URL) missing.push("VITE_SUPABASE_URL یا SUPABASE_URL");
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!process.env.DB_NAME) missing.push("DB_NAME");
+  if (!process.env.DB_USER || !process.env.DB_PASSWORD) missing.push("DB_USER و DB_PASSWORD");
   if (!process.env.SMTP_HOST) missing.push("SMTP_HOST");
   if (!process.env.SMTP_USER) missing.push("SMTP_USER");
   if (!process.env.SMTP_PASS) missing.push("SMTP_PASS");
